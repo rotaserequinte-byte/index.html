@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>Rotas & Requinte PRO — TVDE</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2310b981%22/><text x=%2250%22 y=%2264%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2234%22 fill=%22%23022c22%22 text-anchor=%22middle%22>TVDE</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2310b981%22/><text x=%2250%22 y=%2264%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2234%22 fill=%22%23022c22%22 text-anchor=%22middle%22>TVDE</text></svg>">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: rgba(255, 255, 255, 0.1);
+            --input: #0b1120;
+            --input-b: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --em: #10b981;
+            --sky: #38bdf8;
+            --amb: #f59e0b;
+            --rose: #f43f5e;
+            --purp: #9333ea;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.4;
+        }
+        header {
+            background: rgba(30, 41, 59, 0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        .brand { display: flex; align-items: center; gap: 8px; }
+        .badge-tvde { background: var(--em); color: #022c22; font-weight: 900; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+        .brand h1 { font-size: 16px; font-weight: 700; }
+        .brand span { font-size: 11px; color: var(--em); }
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 9px 14px;
+        }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-em { background: var(--em); color: #022c22; font-weight: 700; }
+        .btn-sky { background: var(--sky); color: #082f49; font-weight: 700; }
+        .btn-amb { background: var(--amb); color: #271500; font-weight: 700; }
+        .btn-rose { background: var(--rose); color: #fff; }
+        .btn-purp { background: var(--purp); color: #fff; }
+        .btn-dark { background: #334155; color: #f8fafc; border: 1px solid #475569; }
+        .btn-sm { padding: 5px 9px; font-size: 11px; }
+        .w-full { width: 100%; }
+        main { max-width: 980px; margin: 0 auto; padding: 16px 14px 40px; display: flex; flex-direction: column; gap: 18px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; position: relative; overflow: hidden; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        }
+        h2 { font-size: 17px; margin-bottom: 4px; }
+        h3 { font-size: 15px; margin-bottom: 4px; }
+        .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+        .fg { margin-bottom: 10px; }
+        label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+        input, select {
+            width: 100%;
+            background: var(--input);
+            border: 1px solid var(--input-b);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 13px;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--em); }
+        .alert { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 12px; }
+        .alert-err { background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(244, 63, 94, 0.4); color: #fecdd3; }
+        .alert-ok { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        th { color: var(--muted); font-size: 11px; text-transform: uppercase; padding: 8px; border-bottom: 1px solid #334155; }
+        td { padding: 9px 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
+        .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .tag-em { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+        .tag-sky { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+        .tag-amb { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+        .tag-rose { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+        .tag-purp { background: rgba(147, 51, 234, 0.22); color: #d8b4fe; }
+        .timer-val { font-family: monospace; font-size: 44px; font-weight: 800; letter-spacing: 2px; margin: 10px 0; text-align: center; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .lock-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 17, 32, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        .hidden { display: none !important; }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.88);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 50;
+        }
+        .modal-box {
+            background: var(--card);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 18px;
+        }
+        .stat-card { background: var(--input); border: 1px solid #334155; border-radius: 12px; padding: 10px; }
+        .stat-card span { font-size: 11px; color: var(--muted); }
+        .stat-card p { font-size: 18px; font-weight: 800; margin-top: 2px; }
+        .code-box {
+            background: #020617;
+            border: 1px dashed var(--em);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            color: #34d399;
+            text-align: center;
+            margin-top: 8px;
+            user-select: all;
+        }
+        @media print {
+            header, #authSection, .no-print { display: none !important; }
+            body { background: #fff; color: #000; }
+            .card { border: 1px solid #ccc; background: #fff; color: #000; }
+            th, td { color: #000; border-bottom: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span class="badge-tvde">TVDE</span>
+        <h1>Rotas & Requinte <span>PRO</span></h1>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+        <span id="userHeaderBadge" class="tag tag-sky hidden"></span>
+        <button id="btnLogout" onclick="logout()" class="btn-rose btn-sm hidden">Sair</button>
+        <button onclick="openAdminModal()" class="btn-dark" title="Administração">🔒</button>
+    </div>
+</header>
+
+<main>
+    <!-- ECRÃ INICIAL -->
+    <section id="authSection">
+        <div class="grid-2" style="margin-bottom: 16px;">
+            <!-- LOGIN + ATIVAÇÃO POR CÓDIGO -->
+            <div class="card">
+                <h2>Entrar na Conta</h2>
+                <p class="sub">Aceda ao seu registo de turnos TVDE e controlo diário.</p>
+                <div class="fg">
+                    <label>Email ou ID (#001)</label>
+                    <input id="loginEmail" type="text" placeholder="ex: motorista@email.pt ou #001">
+                </div>
+                <div class="fg">
+                    <label>Palavra-passe</label>
+                    <input id="loginPass" type="password" placeholder="••••••••">
+                </div>
+                <button onclick="login()" class="btn-em w-full">Iniciar Sessão</button>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #334155;">
+                    <label style="color: #34d399; font-weight: 700;">🔑 Tem um Código de Ativação / Renovação?</label>
+                    <div style="display: flex; gap: 8px; margin-top: 4px;">
+                        <input id="activationCodeInput" type="text" placeholder="Cole o código (ex: TVDE-001-...)">
+                        <button onclick="redeemCode()" class="btn-sky">Ativar</button>
+                    </div>
+                </div>
+                <div id="authAlert" class="alert hidden"></div>
+            </div>
+
+            <!-- REGISTO -->
+            <div class="card">
+                <h2>Criar Nova Conta</h2>
+                <p style="font-size: 12px; color: #fbbf24; margin-bottom: 12px;">⚠️ Zero dias grátis: após criar conta, envie o seu ID ao administrador para ativar.</p>
+                <div class="grid-2" style="gap: 8px; margin-bottom: 10px;">
+                    <input id="regName" type="text" placeholder="Nome Completo *">
+                    <input id="regEmail" type="email" placeholder="Email *">
+                    <input id="regPass" type="password" placeholder="Palavra-passe *">
+                    <input id="regLicense" type="text" placeholder="Licença CMTVDE">
+                    <input id="regPlate" type="text" placeholder="Matrícula (AA-00-BB)">
+                    <input id="regFleet" type="text" placeholder="Nome da Frota (Opcional)">
+                </div>
+                <div class="fg">
+                    <select id="regDesiredPlan">
+                        <option value="ind_base">Individual Base — Só Horas & Km (4,99€/mês)</option>
+                        <option value="ind_comp">Individual Completo — Tudo + PDF ACT (7,50€/mês)</option>
+                        <option value="frota_base">Frotas Base — Só Horas & Km (3,99€/carro/mês)</option>
+                        <option value="frota_comp">Frotas Completo — Tudo + PDF ACT (5,99€/carro/mês)</option>
+                    </select>
+                </div>
+                <button onclick="register()" class="btn-dark w-full">Registar e Gerar ID</button>
+            </div>
+        </div>
+
+        <!-- TABELA DE PREÇOS -->
+        <div class="card">
+            <div class="flex-between" style="margin-bottom: 10px;">
+                <div>
+                    <h3>Tabela de Preços & Planos TVDE</h3>
+                    <p class="sub" style="margin-bottom: 0;">Sem dias grátis. Ativação imediata após pagamento.</p>
+                </div>
+                <span class="tag tag-em">Lei TVDE (ACT / IMT)</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Perfil / Plano</th>
+                            <th>O que inclui</th>
+                            <th>Mensal</th>
+                            <th>Trimestral</th>
+                            <th>Anual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Individual — Base</strong></td>
+                            <td style="font-size: 12px; color: #cbd5e1;">Só Horas (Lei TVDE) + Km Diários</td>
+                            <td style="color: var(--em); font-weight: 700;">4,99 €</td>
+                            <td>12,90 €</td>
+                            <td>45,00 €</td>
+                        </tr>
+                        <tr style="background: rgba(16, 185, 129, 0.06);">
+                            <td><strong style="color: #34d399;">Individual — Completo</strong></td>
+                            <td style="font-size: 12px; color: #cbd5e1;">Tudo (Horas + Km + Ganhos + Despesas + PDF ACT)</td>
+                            <td style="color: var(--em); font-weight: 700;">7,50 €</td>
+                            <td>18,00 €</td>
+                            <td>60,00 €</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Frotas — Base</strong> <span style="font-size: 11px; color: var(--muted);">(mín. 3 carros)</span></td>
+                            <td style="font-size: 12px; color: #cbd5e1;">Só Horas (Lei TVDE) + Km Diários</td>
+                            <td style="color: var(--sky); font-weight: 700;">3,99 € /carro</td>
+                            <td>10,50 € /carro</td>
+                            <td>36,00 € /carro</td>
+                        </tr>
+                        <tr style="background: rgba(56, 189, 248, 0.06);">
+                            <td><strong style="color: #38bdf8;">Frotas — Completo</strong> <span style="font-size: 11px; color: var(--muted);">(mín. 3 carros)</span></td>
+                            <td style="font-size: 12px; color: #cbd5e1;">Tudo (Horas + Km + Ganhos + Despesas + PDF ACT)</td>
+                            <td style="color: var(--sky); font-weight: 700;">5,99 € /carro</td>
+                            <td>15,00 € /carro</td>
+                            <td>49,90 € /carro</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAINEL DO MOTORISTA -->
+    <section id="driverDashboard" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="card flex-between">
+            <div>
+                <div id="dashUserName" style="font-weight: 700; font-size: 15px;"></div>
+                <div id="dashUserMeta" style="font-size: 12px; color: var(--muted);"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="dashPlanBadge" class="tag"></span>
+                <span id="dashExpiry" style="font-size: 12px; color: var(--muted);"></span>
+            </div>
+        </div>
+
+        <!-- RELÓGIO DE TURNO -->
+        <div class="card no-print">
+            <div class="flex-between" style="font-size: 11px; color: var(--muted);">
+                <span>RELÓGIO DE CONDUÇÃO (LEI TVDE)</span>
+                <span id="shiftStatusText" style="color: #fbbf24; font-weight: 700;">Turno Parado</span>
+            </div>
+            <div id="timerDisplay" class="timer-val">00:00:00</div>
+            <p style="font-size: 12px; color: var(--muted); text-align: center;">Limite legal: 10h/dia | Pausa obrigatória após 4h30</p>
+            <div style="display: flex; justify-content: center; gap: 10px; margin-top: 12px;">
+                <button id="btnStartShift" onclick="startShift()" class="btn-em">▶ Iniciar Turno</button>
+                <button id="btnPauseShift" onclick="pauseShift()" class="btn-amb hidden">⏸ Pausa</button>
+                <button id="btnStopShift" onclick="stopShift()" class="btn-rose hidden">⏹ Terminar & Gravar</button>
+            </div>
+        </div>
+
+        <!-- KM E FATURAÇÃO -->
+        <div class="grid-2 no-print">
+            <div class="card">
+                <div class="flex-between" style="margin-bottom: 10px;">
+                    <h3>Quilómetros Diários</h3>
+                    <span class="tag tag-em">Incluído</span>
+                </div>
+                <div class="fg"><label>Data</label><input id="kmDate" type="date"></div>
+                <div class="grid-2" style="gap: 8px; margin-bottom: 10px;">
+                    <div><label>Km Iniciais</label><input id="kmStart" type="number" placeholder="120500"></div>
+                    <div><label>Km Finais</label><input id="kmEnd" type="number" placeholder="120720"></div>
+                </div>
+                <button onclick="saveKmLog()" class="btn-sky w-full">Guardar Quilómetros</button>
+            </div>
+
+            <div class="card">
+                <div class="flex-between" style="margin-bottom: 10px;">
+                    <h3>Faturação & Despesas</h3>
+                    <span class="tag tag-purp">Plano Completo</span>
+                </div>
+                <div class="grid-2" style="gap: 8px; margin-bottom: 10px;">
+                    <div><label>Uber (€)</label><input id="earnUber" type="number" step="0.01" placeholder="0.00"></div>
+                    <div><label>Bolt / Outros (€)</label><input id="earnBolt" type="number" step="0.01" placeholder="0.00"></div>
+                    <div><label>Energia / Combustível (€)</label><input id="expFuel" type="number" step="0.01" placeholder="0.00"></div>
+                    <div><label>Portagens / Renda (€)</label><input id="expOther" type="number" step="0.01" placeholder="0.00"></div>
+                </div>
+                <button onclick="saveFinanceLog()" class="btn-em w-full">Registar Ganhos & Despesas</button>
+
+                <div id="financeLockOverlay" class="lock-overlay hidden">
+                    <div style="font-size: 26px; margin-bottom: 6px;">🔒</div>
+                    <strong style="font-size: 14px;">Exclusivo do Plano Completo</strong>
+                    <p style="font-size: 12px; color: var(--muted); margin-top: 6px;">O plano Base inclui apenas Horas TVDE e Quilómetros.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTÓRICO & PDF -->
+        <div class="card">
+            <div class="flex-between" style="margin-bottom: 10px;">
+                <h3>Histórico de Turnos & Registos</h3>
+                <button id="btnExportPDF" onclick="window.print()" class="btn-purp no-print">📄 Exportar Relatório PDF (ACT)</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Detalhe</th>
+                            <th>Líquido (€)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- MODAL ADMIN -->
+<div id="adminModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+        <div class="flex-between" style="border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 14px;">
+            <h2>Painel de Administração</h2>
+            <button onclick="closeAdminModal()" class="btn-dark btn-sm">✕ Fechar</button>
+        </div>
+
+        <div id="adminPinBox" style="max-width: 300px; margin: 20px auto; text-align: center;">
+            <p class="sub">Introduza o PIN de Administrador</p>
+            <div class="fg"><input id="adminPinInput" type="password" placeholder="PIN" style="text-align: center;"></div>
+            <button onclick="verifyAdminPin()" class="btn-em w-full">Desbloquear</button>
+        </div>
+
+        <div id="adminPanelContent" class="hidden">
+            <div class="grid-4" style="margin-bottom: 16px;">
+                <div class="stat-card"><span>Total Contas</span><p id="statTotalUsers">0</p></div>
+                <div class="stat-card"><span>Ativos</span><p id="statActiveUsers" style="color: var(--em);">0</p></div>
+                <div class="stat-card"><span>Pendentes</span><p id="statPendingUsers" style="color: var(--amb);">0</p></div>
+                <div class="stat-card"><span>Receita Mensal Est.</span><p id="statMonthlyRev" style="color: var(--sky);">0,00 €</p></div>
+            </div>
+
+            <!-- GERADOR DE CÓDIGO PARA ENVIAR POR WHATSAPP -->
+            <div class="card" style="background: #0b1120; margin-bottom: 16px;">
+                <h3 style="color: #34d399;">🔑 Gerar Código de Ativação (Para enviar ao Motorista)</h3>
+                <p class="sub">Use isto quando um motorista criar conta no telemóvel dele e lhe enviar o ID (#001, #002...) após pagar.</p>
+                <div class="grid-4" style="gap: 8px;">
+                    <input id="genUserId" type="text" placeholder="ID (ex: #001)">
+                    <select id="genPlan">
+                        <option value="ind_base">Ind. Base (4,99€)</option>
+                        <option value="ind_comp">Ind. Completo (7,50€)</option>
+                        <option value="frota_base">Frota Base (3,99€)</option>
+                        <option value="frota_comp">Frota Completo (5,99€)</option>
+                    </select>
+                    <select id="genDays">
+                        <option value="30">+30 Dias (Mensal)</option>
+                        <option value="90">+90 Dias (Trimestral)</option>
+                        <option value="365">+365 Dias (Anual)</option>
+                    </select>
+                    <button onclick="generateRemoteCode()" class="btn-em">Gerar Código</button>
+                </div>
+                <div id="generatedCodeDisplay" class="code-box hidden"></div>
+            </div>
+
+            <!-- LISTA DE CONTAS LOCAIS -->
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID / Motorista</th>
+                            <th>Frota / Matrícula</th>
+                            <th>Plano</th>
+                            <th>Validade</th>
+                            <th>Ações Locais</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminUsersTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ADMIN_PIN = "admin1976";
+    const SECRET_SALT = "RRTVDE2026";
+    const PLAN_PRICES = {
+        ind_base: { code: "IB", name: "Individual Base", monthly: 4.99, full: false },
+        ind_comp: { code: "IC", name: "Individual Completo", monthly: 7.50, full: true },
+        frota_base: { code: "FB", name: "Frotas Base", monthly: 3.99, full: false },
+        frota_comp: { code: "FC", name: "Frotas Completo", monthly: 5.99, full: true }
+    };
+
+    let users = JSON.parse(localStorage.getItem("tvde_users") || "[]");
+    let logs = JSON.parse(localStorage.getItem("tvde_logs") || "[]");
+    let currentUser = JSON.parse(localStorage.getItem("tvde_session") || "null");
+
+    let shiftInterval = null;
+    let shiftSeconds = 0;
+    let shiftRunning = false;
+
+    function saveStorage() {
+        localStorage.setItem("tvde_users", JSON.stringify(users));
+        localStorage.setItem("tvde_logs", JSON.stringify(logs));
+    }
+
+    function computeHash(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) {
+            h = ((h << 5) - h) + str.charCodeAt(i);
+            h |= 0;
+        }
+        return Math.abs(h).toString(36).toUpperCase().slice(0, 5);
+    }
+
+    function showAlert(msg, isError) {
+        const box = document.getElementById("authAlert");
+        box.textContent = msg;
+        box.className = "alert " + (isError ? "alert-err" : "alert-ok");
+        box.classList.remove("hidden");
+    }
+
+    function register() {
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("regPass").value.trim();
+        const license = document.getElementById("regLicense").value.trim();
+        const plate = document.getElementById("regPlate").value.trim().toUpperCase();
+        const fleet = document.getElementById("regFleet").value.trim();
+        const desiredPlan = document.getElementById("regDesiredPlan").value;
+
+        if (!name || !email || !pass) return showAlert("Preencha Nome, Email e Palavra-passe.", true);
+        if (users.some(u => u.email === email)) return showAlert("Este email já está registado.", true);
+
+        const id = "#" + String(users.length + 1).padStart(3, "0");
+        users.push({ id, name, email, pass, license, plate, fleet, plan: desiredPlan, status: "pending", expiresAt: null });
+        saveStorage();
+        showAlert("Conta criada! O seu ID é " + id + ". Envie este ID ao administrador após pagamento para receber o código de ativação.", false);
+    }
+
+    function generateRemoteCode() {
+        let rawId = document.getElementById("genUserId").value.trim().toUpperCase();
+        if (!rawId) return alert("Indique o ID do motorista (ex: #001).");
+        if (!rawId.startsWith("#")) rawId = "#" + rawId.padStart(3, "0");
+
+        const planKey = document.getElementById("genPlan").value;
+        const days = parseInt(document.getElementById("genDays").value, 10);
+        const pCode = PLAN_PRICES[planKey].code;
+        const nonce = Math.floor(100 + Math.random() * 900);
+        const sig = computeHash(rawId + "-" + pCode + "-" + days + "-" + nonce + "-" + SECRET_SALT);
+        const fullCode = "TVDE-" + rawId.replace("#", "") + "-" + pCode + "-" + days + "-" + nonce + "-" + sig;
+
+        const out = document.getElementById("generatedCodeDisplay");
+        out.textContent = fullCode;
+        out.classList.remove("hidden");
+    }
+
+    function redeemCode() {
+        const raw = document.getElementById("activationCodeInput").value.trim().toUpperCase();
+        const parts = raw.split("-");
+        if (parts.length !== 6 || parts[0] !== "TVDE") return showAlert("Código inválido.", true);
+
+        const id = "#" + parts[1];
+        const pCode = parts[2];
+        const days = parseInt(parts[3], 10);
+        const nonce = parts[4];
+        const sig = parts[5];
+
+        if (computeHash(id + "-" + pCode + "-" + days + "-" + nonce + "-" + SECRET_SALT) !== sig) {
+            return showAlert("Código incorreto ou adulterado.", true);
+        }
+
+        const usedCodes = JSON.parse(localStorage.getItem("tvde_used_codes") || "[]");
+        if (usedCodes.includes(raw)) return showAlert("Este código já foi utilizado.", true);
+
+        const userIdx = users.findIndex(u => u.id === id);
+        if (userIdx === -1) return showAlert("ID " + id + " não encontrado neste dispositivo. Crie a conta primeiro.", true);
+
+        const planKey = Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k].code === pCode) || "ind_base";
+        const baseDate = (users[userIdx].expiresAt && new Date(users[userIdx].expiresAt) > new Date())
+            ? new Date(users[userIdx].expiresAt) : new Date();
+        baseDate.setDate(baseDate.getDate() + days);
+
+        users[userIdx].plan = planKey;
+        users[userIdx].status = "active";
+        users[userIdx].expiresAt = baseDate.toISOString();
+        saveStorage();
+
+        usedCodes.push(raw);
+        localStorage.setItem("tvde_used_codes", JSON.stringify(usedCodes));
+
+        currentUser = users[userIdx];
+        localStorage.setItem("tvde_session", JSON.stringify(currentUser));
+        renderDashboard();
+    }
+
+    function login() {
+        const loginId = document.getElementById("loginEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("loginPass").value.trim();
+
+        const user = users.find(u => u.email === loginId || u.id.toLowerCase() === loginId);
+        if (!user || user.pass !== pass) return showAlert("Credenciais inválidas.", true);
+        if (user.status === "pending") return showAlert("Conta " + user.id + " aguarda ativação. Insira o código acima após pagamento.", true);
+        if (user.status === "suspended") return showAlert("Conta suspensa. Contacte o administrador.", true);
+        if (user.expiresAt && new Date(user.expiresAt) < new Date()) return showAlert("Subscrição expirada. Insira um novo código de renovação.", true);
+
+        currentUser = user;
+        localStorage.setItem("tvde_session", JSON.stringify(user));
+        renderDashboard();
+    }
+
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem("tvde_session");
+        document.getElementById("driverDashboard").classList.add("hidden");
+        document.getElementById("authSection").classList.remove("hidden");
+        document.getElementById("btnLogout").classList.add("hidden");
+        document.getElementById("userHeaderBadge").classList.add("hidden");
+    }
+
+    function renderDashboard() {
+        if (!currentUser) return;
+        const fresh = users.find(u => u.id === currentUser.id);
+        if (fresh) currentUser = fresh;
+
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("driverDashboard").classList.remove("hidden");
+        document.getElementById("btnLogout").classList.remove("hidden");
+
+        const badge = document.getElementById("userHeaderBadge");
+        badge.textContent = currentUser.id + " • " + currentUser.name;
+        badge.classList.remove("hidden");
+
+        document.getElementById("dashUserName").textContent = currentUser.name + " (" + currentUser.id + ")";
+        document.getElementById("dashUserMeta").textContent = "Matrícula: " + (currentUser.plate || "N/D") + " | CMTVDE: " + (currentUser.license || "N/D") + (currentUser.fleet ? " | Frota: " + currentUser.fleet : "");
+
+        const planInfo = PLAN_PRICES[currentUser.plan] || PLAN_PRICES.ind_base;
+        const planBadge = document.getElementById("dashPlanBadge");
+        planBadge.textContent = planInfo.name;
+        planBadge.className = "tag " + (planInfo.full ? "tag-em" : "tag-sky");
+        document.getElementById("dashExpiry").textContent = currentUser.expiresAt ? "Válido até: " + new Date(currentUser.expiresAt).toLocaleDateString("pt-PT") : "";
+        document.getElementById("kmDate").valueAsDate = new Date();
+
+        const financeOverlay = document.getElementById("financeLockOverlay");
+        const btnPdf = document.getElementById("btnExportPDF");
+        if (planInfo.full) {
+            financeOverlay.classList.add("hidden");
+            btnPdf.disabled = false;
+            btnPdf.textContent = "📄 Exportar Relatório PDF (ACT)";
+        } else {
+            financeOverlay.classList.remove("hidden");
+            btnPdf.disabled = true;
+            btnPdf.textContent = "🔒 PDF ACT (Plano Completo)";
+        }
+        renderLogs();
+    }
+
+    function formatTime(sec) {
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return h + ":" + m + ":" + s;
+    }
+
+    function startShift() {
+        if (shiftRunning) return;
+        shiftRunning = true;
+        const st = document.getElementById("shiftStatusText");
+        st.textContent = "Em Condução (Ativo)";
+        st.style.color = "#34d399";
+        document.getElementById("btnStartShift").classList.add("hidden");
+        document.getElementById("btnPauseShift").classList.remove("hidden");
+        document.getElementById("btnStopShift").classList.remove("hidden");
+        shiftInterval = setInterval(() => {
+            shiftSeconds++;
+            document.getElementById("timerDisplay").textContent = formatTime(shiftSeconds);
+        }, 1000);
+    }
+
+    function pauseShift() {
+        clearInterval(shiftInterval);
+        shiftRunning = false;
+        const st = document.getElementById("shiftStatusText");
+        st.textContent = "Em Pausa";
+        st.style.color = "#fbbf24";
+        const btnStart = document.getElementById("btnStartShift");
+        btnStart.classList.remove("hidden");
+        btnStart.textContent = "▶ Retomar Turno";
+        document.getElementById("btnPauseShift").classList.add("hidden");
+    }
+
+    function stopShift() {
+        clearInterval(shiftInterval);
+        shiftRunning = false;
+        if (shiftSeconds > 0) {
+            logs.unshift({ userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Duração: " + formatTime(shiftSeconds), net: "-" });
+            saveStorage();
+            renderLogs();
+        }
+        shiftSeconds = 0;
+        document.getElementById("timerDisplay").textContent = "00:00:00";
+        document.getElementById("shiftStatusText").textContent = "Turno Parado";
+        const btnStart = document.getElementById("btnStartShift");
+        btnStart.classList.remove("hidden");
+        btnStart.textContent = "▶ Iniciar Turno";
+        document.getElementById("btnPauseShift").classList.add("hidden");
+        document.getElementById("btnStopShift").classList.add("hidden");
+    }
+
+    function saveKmLog() {
+        const date = document.getElementById("kmDate").value;
+        const start = parseFloat(document.getElementById("kmStart").value);
+        const end = parseFloat(document.getElementById("kmEnd").value);
+        if (!date || isNaN(start) || isNaN(end) || end < start) return alert("Verifique os quilómetros.");
+        logs.unshift({ userId: currentUser.id, date: new Date(date).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: start + " → " + end + " km (" + (end - start) + " km)", net: "-" });
+        saveStorage();
+        renderLogs();
+        document.getElementById("kmStart").value = "";
+        document.getElementById("kmEnd").value = "";
+    }
+
+    function saveFinanceLog() {
+        const uber = parseFloat(document.getElementById("earnUber").value) || 0;
+        const bolt = parseFloat(document.getElementById("earnBolt").value) || 0;
+        const fuel = parseFloat(document.getElementById("expFuel").value) || 0;
+        const other = parseFloat(document.getElementById("expOther").value) || 0;
+        const net = (uber + bolt) - (fuel + other);
+        logs.unshift({ userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + (uber + bolt).toFixed(2) + "€ | Desp: " + (fuel + other).toFixed(2) + "€", net: net.toFixed(2) + " €" });
+        saveStorage();
+        renderLogs();
+        ["earnUber", "earnBolt", "expFuel", "expOther"].forEach(id => document.getElementById(id).value = "");
+    }
+
+    function renderLogs() {
+        const tbody = document.getElementById("logsTableBody");
+        const userLogs = logs.filter(l => l.userId === currentUser.id);
+        tbody.innerHTML = userLogs.length
+            ? userLogs.map(l => '<tr><td>' + l.date + '</td><td><strong>' + l.type + '</strong></td><td>' + l.detail + '</td><td style="color:var(--em);font-weight:700;">' + l.net + '</td></tr>').join("")
+            : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">Sem registos.</td></tr>';
+    }
+
+    function openAdminModal() {
+        document.getElementById("adminModal").classList.remove("hidden");
+        document.getElementById("adminPinBox").classList.remove("hidden");
+        document.getElementById("adminPanelContent").classList.add("hidden");
+        document.getElementById("adminPinInput").value = "";
+    }
+
+    function closeAdminModal() { document.getElementById("adminModal").classList.add("hidden"); }
+
+    function verifyAdminPin() {
+        if (document.getElementById("adminPinInput").value === ADMIN_PIN) {
+            document.getElementById("adminPinBox").classList.add("hidden");
+            document.getElementById("adminPanelContent").classList.remove("hidden");
+            renderAdminPanel();
+        } else { alert("PIN incorreto."); }
+    }
+
+    function renderAdminPanel() {
+        const activeUsers = users.filter(u => u.status === "active");
+        const pendingUsers = users.filter(u => u.status === "pending");
+        const estRev = activeUsers.reduce((acc, u) => acc + (PLAN_PRICES[u.plan] ? PLAN_PRICES[u.plan].monthly : 0), 0);
+
+        document.getElementById("statTotalUsers").textContent = users.length;
+        document.getElementById("statActiveUsers").textContent = activeUsers.length;
+        document.getElementById("statPendingUsers").textContent = pendingUsers.length;
+        document.getElementById("statMonthlyRev").textContent = estRev.toFixed(2).replace(".", ",") + " €";
+
+        const tbody = document.getElementById("adminUsersTable");
+        if (!users.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Use o gerador acima para ativar motoristas à distância ou registe contas locais.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = users.map((u, idx) => {
+            const st = u.status === "active" ? '<span class="tag tag-em">ATIVO</span>' : (u.status === "pending" ? '<span class="tag tag-amb">PENDENTE</span>' : '<span class="tag tag-rose">SUSPENSO</span>');
+            return '<tr>' +
+                '<td><strong>' + u.id + ' - ' + u.name + '</strong><div style="font-size:11px;color:var(--muted);">' + u.email + '</div>' + st + '</td>' +
+                '<td><div>' + (u.fleet || "Individual") + '</div><div style="font-size:11px;color:var(--muted);">' + (u.plate || "N/D") + '</div></td>' +
+                '<td><select onchange="changeUserPlan(' + idx + ', this.value)" style="font-size:12px;padding:4px;">' +
+                    '<option value="ind_base" ' + (u.plan === "ind_base" ? "selected" : "") + '>Ind. Base</option>' +
+                    '<option value="ind_comp" ' + (u.plan === "ind_comp" ? "selected" : "") + '>Ind. Completo</option>' +
+                    '<option value="frota_base" ' + (u.plan === "frota_base" ? "selected" : "") + '>Frota Base</option>' +
+                    '<option value="frota_comp" ' + (u.plan === "frota_comp" ? "selected" : "") + '>Frota Completo</option>' +
+                '</select></td>' +
+                '<td>' + (u.expiresAt ? new Date(u.expiresAt).toLocaleDateString("pt-PT") : "Sem dias") + '</td>' +
+                '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                    '<button onclick="addDays(' + idx + ',30)" class="btn-em btn-sm">+30d</button>' +
+                    '<button onclick="addDays(' + idx + ',90)" class="btn-em btn-sm">+90d</button>' +
+                    '<button onclick="addDays(' + idx + ',365)" class="btn-em btn-sm">+1A</button>' +
+                    '<button onclick="deleteUser(' + idx + ')" class="btn-rose btn-sm">Apagar</button>' +
+                '</div></td></tr>';
+        }).join("");
+    }
+
+    function changeUserPlan(idx, p) { users[idx].plan = p; saveStorage(); renderAdminPanel(); }
+    function addDays(idx, d) {
+        const b = (users[idx].expiresAt && new Date(users[idx].expiresAt) > new Date()) ? new Date(users[idx].expiresAt) : new Date();
+        b.setDate(b.getDate() + d);
+        users[idx].expiresAt = b.toISOString();
+        users[idx].status = "active";
+        saveStorage();
+        renderAdminPanel();
+    }
+    function deleteUser(idx) {
+        if (confirm("Eliminar " + users[idx].name + "?")) { users.splice(idx, 1); saveStorage(); renderAdminPanel(); }
+    }
+
+    if (currentUser) renderDashboard();
+</script>
+</body>
+</html>
