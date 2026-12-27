@@ -265,9 +265,10 @@
   async function handleRegister() {
     const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), license = document.getElementById('regLicense').value.trim(), plate = document.getElementById('regPlate').value.trim().toUpperCase(), password = document.getElementById('regPass').value;
     if (!name || !email || !license || password.length < 8) return showAuthError('Preenche os campos obrigatórios. A senha deve ter pelo menos 8 caracteres.');
-    const { data, error } = await db.auth.signUp({ email, password, options: { data: { name, license, plate } } });
+    let result; try { result = await db.auth.signUp({ email, password, options: { data: { name, license, plate } } }); } catch (e) { return showAuthError('Não foi possível contactar o Supabase. Confirma o Project URL e a ligação à internet.'); }
+    const { data, error } = result;
     if (error) return showAuthError(error.message);
-    if (!data.session) return showAuthError('Conta criada. Confirma o email e depois entra para concluir o perfil.');
+    if (!data.session) return showAuthError('Conta criada. Confirma o email no Gmail e depois volta aqui e entra com o mesmo email e senha.');
     await ensureDriverProfile(data.user);
   }
 
@@ -276,7 +277,7 @@
     if (readError) return showAuthError('Não foi possível carregar o perfil. Confirma se a migração de segurança foi aplicada.');
     if (existing) {
       if (existing.suspended) return showAuthError('Conta suspensa. Contacta o administrador.');
-      if (existing.valid_until < new Date().toISOString().split('T')[0]) return showAuthError('Conta criada, mas ainda não está ativa. Aguarda a confirmação do pagamento e ativação pelo administrador.');
+      if (!existing.valid_until || existing.valid_until < new Date().toISOString().split('T')[0]) return showAuthError('Conta criada, mas ainda não está ativa. Aguarda a confirmação do pagamento e ativação pelo administrador.');
       return enterApp(existing);
     }
     const meta = authUser.user_metadata || {};
@@ -290,7 +291,8 @@
 
   async function handleLogin() {
     const u = document.getElementById('loginUser').value.trim().toLowerCase(), p = document.getElementById('loginPass').value;
-    const { data, error } = await db.auth.signInWithPassword({ email: u, password: p });
+    let result; try { result = await db.auth.signInWithPassword({ email: u, password: p }); } catch (e) { return showAuthError('Não foi possível contactar o Supabase. Confirma o Project URL e a ligação à internet.'); }
+    const { data, error } = result;
     if (error || !data.user) return showAuthError('Email ou senha inválidos.');
     await ensureDriverProfile(data.user);
   }
