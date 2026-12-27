@@ -255,17 +255,13 @@
 
 <script>
   const ADMIN_PIN = 'admin1976';
-  const db = window.supabase.createClient('https://jwrintlslwbhdcdavyaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
+  const db = window.supabase.createClient('https://jwrintlswbhddcdayaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
   let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
   document.getElementById('finDate').valueAsDate = new Date();
 
   function toggleTheme() { const h = document.documentElement; h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
- function switchAuth(mode) {
-  document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
-  document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
-  document.getElementById('formLogin').classList.toggle('hidden', mode === 'register');
-  document.getElementById('formRegister').classList.toggle('hidden', mode === 'login');
-}
+  function switchAuth(m) { document.getElementById('authMsg').classList.add('hidden'); document.getElementById('tabLogin').classList.toggle('active', m==='login'); document.getElementById('tabRegister').classList.toggle('active', m==='register'); document.getElementById('formLogin').classList.toggle('hidden', m!=='login'); document.getElementById('formRegister').classList.toggle('hidden', m!=='register'); }
+  function showAuthError(m) { const e = document.getElementById('authMsg'); e.textContent = m; e.classList.remove('hidden'); }
 
   async function handleRegister() {
     const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), license = document.getElementById('regLicense').value.trim(), plate = document.getElementById('regPlate').value.trim().toUpperCase(), password = document.getElementById('regPass').value;
@@ -275,7 +271,7 @@
     const id = String(nextNum).padStart(3, '0'), vd = new Date(); vd.setDate(vd.getDate() + 7);
     const newDriver = { id, name, email, password, license, plate, plan: 'Teste 7 Dias', price: 0, valid_until: vd.toISOString().split('T')[0], suspended: false };
     const { error } = await db.from('motoristas').insert([newDriver]);
-    if (error) return showAuthError(Erro ao registar. Verifique os dados ou a ligação à base de dados.');
+    if (error) return showAuthError('Não foi possível registar: ' + (error.message || error.details || 'erro da base de dados') + '. Verifique se a tabela motoristas existe e permite inserir dados.');
     enterApp(newDriver);
   }
 
