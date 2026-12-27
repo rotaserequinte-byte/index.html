@@ -260,8 +260,12 @@
   document.getElementById('finDate').valueAsDate = new Date();
 
   function toggleTheme() { const h = document.documentElement; h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
-  function switchAuth(m) { document.getElementById('authMsg').classList.add('hidden'); document.getElementById('tabLogin').classList.toggle('active', m==='login'); document.getElementById('tabRegister').classList.toggle('active', m==='register'); document.getElementById('formLogin').classList.toggle('hidden', m!=='login'); document.getElementById('formRegister').classList.toggle('hidden', m!=='register'); }
-  function showAuthError(m) { const e = document.getElementById('authMsg'); e.textContent = m; e.classList.remove('hidden'); }
+ function switchAuth(mode) {
+  document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+  document.getElementById('formLogin').classList.toggle('hidden', mode === 'register');
+  document.getElementById('formRegister').classList.toggle('hidden', mode === 'login');
+}
 
   async function handleRegister() {
     const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), license = document.getElementById('regLicense').value.trim(), plate = document.getElementById('regPlate').value.trim().toUpperCase(), password = document.getElementById('regPass').value;
