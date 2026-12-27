@@ -1,108 +1,445 @@
--- TVDE Control | Proteção RLS v2 (Supabase)
--- Faça backup antes de executar. Não usa service_role nem cria acesso público.
--- Execute no Supabase > SQL Editor, depois de confirmar que as 3 tabelas existem.
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TVDE Control</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #131c31; --surface-2: #1e293b; --border: #293548;
+      --text: #f1f5f9; --muted: #94a3b8; --green: #10b981; --blue: #3b82f6;
+      --amber: #f59e0b; --red: #ef4444; --purple: #8b5cf6;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #e2e8f0; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    .container { max-width: 760px; margin: 0 auto; padding: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .brand { font-size: 1.3rem; font-weight: 800; background: linear-gradient(90deg, var(--green), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .badge-id { background: var(--surface-2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--green); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    h2, h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.95rem; margin-bottom: 12px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-amber { background: var(--amber); color: #451a03; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 7px 11px; width: auto; font-size: 0.82rem; border-radius: 8px; cursor: pointer; }
+    .btn-sm { padding: 5px 8px; font-size: 0.76rem; width: auto; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 10px; text-align: center; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-weight: 700; cursor: pointer; border: 1px solid var(--border); font-size: 0.85rem; }
+    .tab.active { background: linear-gradient(90deg, var(--green), var(--blue)); color: #052e16; border: none; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .timer-box { text-align: center; padding: 18px; background: var(--surface-2); border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .timer-display { font-size: 2.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .status-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-top: 6px; background: var(--surface); }
+    .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .ctrl-btn { padding: 12px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.88rem; }
+    .ctrl-btn.active-drive { background: var(--green); color: #052e16; }
+    .ctrl-btn.active-work { background: var(--blue); color: #fff; }
+    .ctrl-btn.active-avail { background: var(--purple); color: #fff; }
+    .ctrl-btn.active-rest { background: var(--amber); color: #451a03; }
+    .plat-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .chip.selected { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .progress-wrap { background: var(--surface-2); border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0; border: 1px solid var(--border); }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); }
+    .stat-card { background: var(--surface-2); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .stat-val { font-size: 1.25rem; font-weight: 800; color: var(--green); }
+    .stat-lbl { font-size: 0.75rem; color: var(--muted); }
+    .alert { padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; }
+    .alert-warn { background: rgba(245,158,11,0.15); border: 1px solid var(--amber); color: var(--amber); }
+    .alert-err { background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: var(--red); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .b-ok { background: rgba(16,185,129,0.15); color: var(--green); }
+    .b-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .b-bad { background: rgba(239,68,68,0.15); color: var(--red); }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    @media print { .no-print { display: none !important; } body { background: #fff; color: #000; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="no-print">
+    <div>
+      <div class="brand">TVDE Control</div>
+      <small style="color:var(--muted)">Gestão Legal & Financeira TVDE</small>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <span id="headerId" class="badge-id hidden"></span>
+      <button class="btn-outline" onclick="toggleTheme()" title="Tema">🌓</button>
+      <button class="btn-outline" onclick="openAdminModal()" title="Administração">🔒</button>
+      <button id="btnLogout" class="btn-outline hidden" onclick="logout()">Sair</button>
+    </div>
+  </header>
 
--- 1) Liga o perfil do motorista à conta autenticada.
-ALTER TABLE public.motoristas
-  ADD COLUMN IF NOT EXISTS auth_user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE;
+  <div id="authScreen">
+    <div class="tabs">
+      <div id="tabLogin" class="tab active" onclick="switchAuth('login')">Entrar</div>
+      <div id="tabRegister" class="tab" onclick="switchAuth('register')">Criar Conta Nova</div>
+    </div>
+    <div id="authMsg" class="alert alert-err hidden"></div>
+    <div id="formLogin" class="card">
+      <h3>Acesso do Motorista</h3>
+      <label>Email ou ID (ex: 001)</label>
+      <input type="text" id="loginUser" placeholder="email@exemplo.pt ou 001" />
+      <label>Palavra-passe</label>
+      <input type="password" id="loginPass" placeholder="••••••••" />
+      <button class="btn btn-green" onclick="handleLogin()">Entrar na Aplicação</button>
+    </div>
+    <div id="formRegister" class="card hidden">
+      <h3>Novo Registo (7 Dias Grátis)</h3>
+      <label>Nome Completo</label>
+      <input type="text" id="regName" placeholder="Ex: João Silva" />
+      <label>Email</label>
+      <input type="email" id="regEmail" placeholder="joao@email.pt" />
+      <div class="grid-2">
+        <div><label>N.º Licença CMTVDE</label><input type="text" id="regLicense" placeholder="12345/2026" /></div>
+        <div><label>Matrícula Viatura</label><input type="text" id="regPlate" placeholder="AA-00-BB" /></div>
+      </div>
+      <label>Criar Palavra-passe</label>
+      <input type="password" id="regPass" placeholder="Mínimo 4 caracteres" />
+      <button class="btn btn-green" onclick="handleRegister()">Criar Conta e Gerar ID</button>
+    </div>
+    <div class="card" style="font-size:0.82rem; color:var(--muted);">
+      <strong>Planos TVDE Control:</strong><br/>
+      • 7 Dias Grátis no registo • Mensal: <strong>7,50 €</strong> • Trimestral: <strong>18,00 €</strong> • Anual: <strong>60,00 €</strong>
+    </div>
+  </div>
 
--- 2) Função de verificação de propriedade. SECURITY DEFINER evita recursão
--- de políticas RLS; não recebe nem expõe credenciais privilegiadas.
-CREATE OR REPLACE FUNCTION public.tvde_is_owner(p_driver_id text)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.motoristas m
-    WHERE m.id::text = p_driver_id
-      AND m.auth_user_id = auth.uid()
-  );
-$$;
-REVOKE ALL ON FUNCTION public.tvde_is_owner(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.tvde_is_owner(text) TO authenticated;
+  <div id="appScreen" class="hidden">
+    <div id="subBanner" class="alert alert-warn hidden"></div>
+    <div class="tabs no-print">
+      <div id="navShift" class="tab active" onclick="switchTab('shift')">⏱️ Turno (Lei TVDE)</div>
+      <div id="navFinance" class="tab" onclick="switchTab('finance')">💶 Ganhos & Km</div>
+      <div id="navReport" class="tab" onclick="switchTab('report')">📄 Relatório ACT</div>
+    </div>
 
--- 3) Ativa RLS nas tabelas privadas.
-ALTER TABLE public.motoristas ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.registos_horas ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.registos_financeiros ENABLE ROW LEVEL SECURITY;
+    <div id="viewShift">
+      <div class="card">
+        <h3>Plataformas Ativas no Turno</h3>
+        <div class="plat-chips" id="platChips">
+          <div class="chip selected" data-plat="Uber" onclick="togglePlat(this)">Uber</div>
+          <div class="chip selected" data-plat="Bolt" onclick="togglePlat(this)">Bolt</div>
+          <div class="chip" data-plat="POP" onclick="togglePlat(this)">POP</div>
+          <div class="chip" data-plat="VLOZ" onclick="togglePlat(this)">VLOZ</div>
+        </div>
+        <div class="timer-box">
+          <div class="timer-display" id="timerDisplay">00:00:00</div>
+          <div class="status-pill" id="statusLabel">Fora de Serviço</div>
+        </div>
+        <div class="ctrl-grid">
+          <button id="btnDrive" class="ctrl-btn" onclick="setActivity('Condução')">🚗 Condução</button>
+          <button id="btnWork" class="ctrl-btn" onclick="setActivity('Outros Trabalhos')">🛠️ Outros Trabalhos</button>
+          <button id="btnAvail" class="ctrl-btn" onclick="setActivity('Disponibilidade')">⏳ Disponibilidade</button>
+          <button id="btnRest" class="ctrl-btn" onclick="setActivity('Pausa / Descanso')">☕ Pausa / Descanso</button>
+        </div>
+        <button class="btn btn-red" onclick="stopShift()">⏹️ Parar / Terminar Turno</button>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+          <span>Limite Legal (10h / 24h)</span><span id="legalHoursText">0h 00m / 10h 00m</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="legalBar" style="width:0%"></div></div>
+      </div>
+    </div>
 
--- 4) Remove as políticas v2 com os mesmos nomes, permitindo reexecutar.
-DROP POLICY IF EXISTS tvde_motoristas_select ON public.motoristas;
-DROP POLICY IF EXISTS tvde_motoristas_insert ON public.motoristas;
-DROP POLICY IF EXISTS tvde_motoristas_update ON public.motoristas;
-DROP POLICY IF EXISTS tvde_motoristas_delete ON public.motoristas;
-DROP POLICY IF EXISTS tvde_horas_select ON public.registos_horas;
-DROP POLICY IF EXISTS tvde_horas_insert ON public.registos_horas;
-DROP POLICY IF EXISTS tvde_horas_update ON public.registos_horas;
-DROP POLICY IF EXISTS tvde_horas_delete ON public.registos_horas;
-DROP POLICY IF EXISTS tvde_fin_select ON public.registos_financeiros;
-DROP POLICY IF EXISTS tvde_fin_insert ON public.registos_financeiros;
-DROP POLICY IF EXISTS tvde_fin_update ON public.registos_financeiros;
-DROP POLICY IF EXISTS tvde_fin_delete ON public.registos_financeiros;
+    <div id="viewFinance" class="hidden">
+      <div class="card">
+        <h3>Registo Financeiro do Turno</h3>
+        <div class="grid-2">
+          <div><label>Data</label><input type="date" id="finDate" /></div>
+          <div><label>Km Percorridos</label><input type="number" step="0.1" id="finKm" placeholder="Ex: 185" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Uber (€)</label><input type="number" step="0.01" id="finUber" placeholder="0.00" /></div>
+          <div><label>Bolt (€)</label><input type="number" step="0.01" id="finBolt" placeholder="0.00" /></div>
+          <div><label>POP (€)</label><input type="number" step="0.01" id="finPop" placeholder="0.00" /></div>
+          <div><label>VLOZ (€)</label><input type="number" step="0.01" id="finVloz" placeholder="0.00" /></div>
+        </div>
+        <label>Gorjetas / Outras (€)</label>
+        <input type="number" step="0.01" id="finTips" placeholder="0.00" />
+        <div class="grid-3">
+          <div><label>Energia</label><select id="finEnergyType"><option value="Elétrico">Elétrico (kWh)</option><option value="Combustão">Combustão (L)</option></select></div>
+          <div><label>Qtd (kWh / L)</label><input type="number" step="0.1" id="finEnergyQty" placeholder="0" /></div>
+          <div><label>Custo (€)</label><input type="number" step="0.01" id="finEnergyCost" placeholder="0.00" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Portagens / Via Verde (€)</label><input type="number" step="0.01" id="finTolls" placeholder="0.00" /></div>
+          <div><label>Comissão / Renda (€)</label><input type="number" step="0.01" id="finRent" placeholder="0.00" /></div>
+        </div>
+        <button class="btn btn-green" onclick="saveFinance()">💾 Guardar Registo do Dia</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="stat-card"><div class="stat-val" id="sumGross">0,00 €</div><div class="stat-lbl">Bruto Total</div></div>
+        <div class="stat-card"><div class="stat-val" id="sumNet">0,00 €</div><div class="stat-lbl">Lucro Líquido</div></div>
+        <div class="stat-card"><div class="stat-val" id="sumPerKm">0,00 €/km</div><div class="stat-lbl">Média / Km</div></div>
+      </div>
+    </div>
 
--- Admin: role deve ser atribuída manualmente em app_metadata no Supabase Auth.
--- Nunca atribuir role de admin no formulário ou em user_metadata.
+    <div id="viewReport" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3>Folha de Registo (Lei TVDE)</h3>
+          <button class="btn btn-blue no-print" style="width:auto; padding:8px 14px;" onclick="window.print()">🖨️ Exportar PDF</button>
+        </div>
+        <div id="driverMeta" style="font-size:0.85rem; margin-bottom:12px; color:var(--muted);"></div>
+        <table><thead><tr><th>Data</th><th>Atividade</th><th>Plataformas</th><th>Início</th><th>Fim</th><th>Duração</th></tr></thead><tbody id="hoursTableBody"></tbody></table>
+      </div>
+      <div class="card no-print">
+        <h3>Alterar Palavra-passe</h3>
+        <input type="password" id="newPassInput" placeholder="Nova palavra-passe" />
+        <button class="btn-outline" onclick="changePassword()">Atualizar Palavra-passe</button>
+      </div>
+    </div>
+  </div>
 
--- Motoristas: cada conta lê apenas o seu perfil; admin pode ler todos.
-CREATE POLICY tvde_motoristas_select ON public.motoristas
-FOR SELECT TO authenticated
-USING (auth_user_id = auth.uid() OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
+  <!-- PAINEL ADMIN INTEGRADO -->
+  <div id="adminScreen" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 style="margin:0;">🔒 Painel de Administração</h2>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-outline" onclick="exportAllBackup()">💾 Backup</button>
+        <button class="btn-outline" onclick="closeAdmin()">Voltar</button>
+      </div>
+    </div>
 
--- Conta autenticada só pode inserir perfil ligado a si. O perfil inicia
--- sempre sem subscrição; a administração atribui o plano após validar pagamento.
-CREATE POLICY tvde_motoristas_insert ON public.motoristas
-FOR INSERT TO authenticated
-WITH CHECK (auth_user_id = auth.uid() OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="stActive">0</div><div class="stat-lbl">Ativos</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--amber)" id="stExpiring">0</div><div class="stat-lbl">A Expirar (≤7d)</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--red)" id="stBlocked">0</div><div class="stat-lbl">Bloqueados</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--blue)" id="stRevenue">0,00 €</div><div class="stat-lbl">Receita/Mês</div></div>
+    </div>
 
--- Não permitir ao motorista alterar plano, preço, validade ou suspensão.
--- Alterações de perfil ficam reservadas ao administrador.
-CREATE POLICY tvde_motoristas_update ON public.motoristas
-FOR UPDATE TO authenticated
-USING ((auth.jwt()->'app_metadata'->>'role') = 'admin')
-WITH CHECK ((auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_motoristas_delete ON public.motoristas
-FOR DELETE TO authenticated
-USING ((auth.jwt()->'app_metadata'->>'role') = 'admin');
+    <div class="card">
+      <h3>➕ Criar Conta Motorista</h3>
+      <div class="grid-2">
+        <input type="text" id="admId" placeholder="ID (ex: 001)" />
+        <input type="text" id="admName" placeholder="Nome Completo" />
+        <input type="email" id="admEmail" placeholder="Email" />
+        <input type="text" id="admLicense" placeholder="Licença CMTVDE" />
+        <input type="text" id="admPlate" placeholder="Matrícula" />
+        <input type="text" id="admPass" placeholder="Senha Inicial" />
+      </div>
+      <select id="admPlan">
+        <option value="Mensal|7.50|30">Mensal — 7,50 € (30 dias)</option>
+        <option value="Trimestral|18.00|90">Trimestral — 18,00 € (90 dias)</option>
+        <option value="Anual|60.00|365">Anual — 60,00 € (365 dias)</option>
+        <option value="Teste 7 Dias|0|7">Teste Grátis (7 dias)</option>
+      </select>
+      <button class="btn btn-green" onclick="admCreateDriver()">Criar Motorista</button>
+    </div>
 
--- Registos de horas: proprietário ou admin.
-CREATE POLICY tvde_horas_select ON public.registos_horas
-FOR SELECT TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_horas_insert ON public.registos_horas
-FOR INSERT TO authenticated
-WITH CHECK (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_horas_update ON public.registos_horas
-FOR UPDATE TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin')
-WITH CHECK (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_horas_delete ON public.registos_horas
-FOR DELETE TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
+    <div class="card">
+      <input type="text" id="admSearch" placeholder="🔍 Pesquisar por ID, nome, email ou licença..." oninput="admRenderTable()" />
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>ID</th><th>Motorista</th><th>Licença / Senha</th><th>Plano / Validade</th><th>Estado</th><th>Ações</th></tr></thead>
+          <tbody id="admTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
--- Registos financeiros: proprietário ou admin.
-CREATE POLICY tvde_fin_select ON public.registos_financeiros
-FOR SELECT TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_fin_insert ON public.registos_financeiros
-FOR INSERT TO authenticated
-WITH CHECK (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_fin_update ON public.registos_financeiros
-FOR UPDATE TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin')
-WITH CHECK (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
-CREATE POLICY tvde_fin_delete ON public.registos_financeiros
-FOR DELETE TO authenticated
-USING (public.tvde_is_owner(driver_id::text) OR (auth.jwt()->'app_metadata'->>'role') = 'admin');
+<script>
+  const ADMIN_PIN = 'admin1976';
+  const db = window.supabase.createClient('https://jwrintlswbhddcdayaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
+  let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
+  document.getElementById('finDate').valueAsDate = new Date();
 
--- IMPORTANTE / MIGRAÇÃO:
--- • Perfis antigos ficam com auth_user_id NULL até serem ligados a uma conta Auth.
--- • Se o registo público tiver confirmação de email ativa, o perfil poderá ter
---   de ser criado depois da confirmação; o HTML deve tratar esse fluxo.
--- • Antes de eliminar a coluna antiga password, confirme backup e migração.
--- • Não executar DROP COLUMN password até confirmar que já não há dependências.
--- • Se as tabelas tiverem outras políticas antigas, reveja-as: políticas permissivas
---   combinam-se por OR e podem anular a proteção acima. Liste-as no catálogo e remova
---   políticas antigas permissivas após validar a aplicação.
+  function toggleTheme() { const h = document.documentElement; h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+  function switchAuth(m) { document.getElementById('authMsg').classList.add('hidden'); document.getElementById('tabLogin').classList.toggle('active', m==='login'); document.getElementById('tabRegister').classList.toggle('active', m==='register'); document.getElementById('formLogin').classList.toggle('hidden', m!=='login'); document.getElementById('formRegister').classList.toggle('hidden', m!=='register'); }
+  function showAuthError(m) { const e = document.getElementById('authMsg'); e.textContent = m; e.classList.remove('hidden'); }
+
+  async function handleRegister() {
+    const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), license = document.getElementById('regLicense').value.trim(), plate = document.getElementById('regPlate').value.trim().toUpperCase(), password = document.getElementById('regPass').value;
+    if (!name || !email || !license || password.length < 4) return showAuthError('Preenche todos os campos obrigatórios (mín. 4 caracteres na senha).');
+    const { data: ex } = await db.from('motoristas').select('id').order('id', { ascending: false }).limit(1);
+    let nextNum = (ex && ex.length > 0 && !isNaN(parseInt(ex[0].id, 10))) ? parseInt(ex[0].id, 10) + 1 : 1;
+    const id = String(nextNum).padStart(3, '0'), vd = new Date(); vd.setDate(vd.getDate() + 7);
+    const newDriver = { id, name, email, password, license, plate, plan: 'Teste 7 Dias', price: 0, valid_until: vd.toISOString().split('T')[0], suspended: false };
+    const { error } = await db.from('motoristas').insert([newDriver]);
+    if (error) return showAuthError('Erro ao registar (este email já existe).');
+    enterApp(newDriver);
+  }
+
+  async function handleLogin() {
+    const u = document.getElementById('loginUser').value.trim().toLowerCase(), p = document.getElementById('loginPass').value;
+    const { data, error } = await db.from('motoristas').select('*').or(`email.eq.${u},id.eq.${u}`).eq('password', p).single();
+    if (error || !data) return showAuthError('Credenciais inválidas.');
+    if (data.suspended) return showAuthError('Conta suspensa. Contacta o administrador.');
+    if (data.valid_until < new Date().toISOString().split('T')[0]) return showAuthError(`Subscrição expirada em ${data.valid_until}.`);
+    enterApp(data);
+  }
+
+  async function enterApp(user) {
+    currentUser = user; localStorage.setItem('tvde_user_id', user.id);
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('adminScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    const b = document.getElementById('headerId'); b.textContent = `ID #${user.id}`; b.classList.remove('hidden');
+    const daysLeft = Math.ceil((new Date(user.valid_until) - new Date()) / 86400000), bn = document.getElementById('subBanner');
+    if (daysLeft <= 7) { bn.textContent = `⚠️ Subscrição (${user.plan}) expira em ${daysLeft} dia(s) (${user.valid_until}).`; bn.classList.remove('hidden'); } else bn.classList.add('hidden');
+    document.getElementById('driverMeta').innerHTML = `<strong>Motorista:</strong> ${user.name} (ID #${user.id}) | <strong>Licença:</strong> ${user.license} | <strong>Matrícula:</strong> ${user.plate || 'N/D'}`;
+    const { data: h } = await db.from('registos_horas').select('*').eq('driver_id', user.id).order('id', { ascending: false }); hoursLogs = h || [];
+    const { data: f } = await db.from('registos_financeiros').select('*').eq('driver_id', user.id).order('id', { ascending: false }); finLogs = f || [];
+    renderHours(); renderFinance();
+  }
+
+  function switchTab(t) { ['shift','finance','report'].forEach(x => { document.getElementById('nav'+x[0].toUpperCase()+x.slice(1)).classList.toggle('active', x===t); document.getElementById('view'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden', x!==t); }); }
+  function togglePlat(el) { el.classList.toggle('selected'); }
+  function getPlats() { return Array.from(document.querySelectorAll('#platChips .chip.selected')).map(c => c.dataset.plat).join(', ') || 'Uber'; }
+
+  async function commitAct() {
+    if (!activeActivity || !activityStart) return;
+    const end = new Date(), duration_sec = Math.max(1, Math.floor((end - activityStart) / 1000));
+    const row = { driver_id: currentUser.id, date: activityStart.toISOString().split('T')[0], type: activeActivity, platforms: getPlats(), start_time: activityStart.toTimeString().slice(0,5), end_time: end.toTimeString().slice(0,5), duration_sec };
+    await db.from('registos_horas').insert([row]); hoursLogs.unshift(row); renderHours();
+  }
+
+  async function setActivity(type) {
+    if (activeActivity === type) return; await commitAct(); activeActivity = type; activityStart = new Date();
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.className = 'ctrl-btn');
+    if (type==='Condução') document.getElementById('btnDrive').classList.add('active-drive');
+    if (type==='Outros Trabalhos') document.getElementById('btnWork').classList.add('active-work');
+    if (type==='Disponibilidade') document.getElementById('btnAvail').classList.add('active-avail');
+    if (type==='Pausa / Descanso') document.getElementById('btnRest').classList.add('active-rest');
+    document.getElementById('statusLabel').textContent = `Em curso: ${type}`;
+    clearInterval(timerInterval); timerInterval = setInterval(() => {
+      const diff = Math.floor((new Date() - activityStart)/1000);
+      document.getElementById('timerDisplay').textContent = [Math.floor(diff/3600), Math.floor((diff%3600)/60), diff%60].map(n=>String(n).padStart(2,'0')).join(':');
+      renderHours(diff);
+    }, 1000);
+  }
+
+  async function stopShift() {
+    if (!activeActivity) return alert('Nenhum turno ativo.'); await commitAct(); clearInterval(timerInterval); activeActivity = null; activityStart = null;
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.className = 'ctrl-btn'); document.getElementById('timerDisplay').textContent = '00:00:00'; document.getElementById('statusLabel').textContent = 'Turno Terminado';
+    if (confirm('Turno terminado! Queres registar os ganhos e km agora?')) switchTab('finance');
+  }
+
+  function renderHours(live = 0) {
+    const today = new Date().toISOString().split('T')[0];
+    let sec = hoursLogs.filter(r => r.date===today && (r.type==='Condução'||r.type==='Outros Trabalhos')).reduce((a,r)=>a+r.duration_sec, 0);
+    if (activeActivity==='Condução'||activeActivity==='Outros Trabalhos') sec += live;
+    document.getElementById('legalHoursText').textContent = `${Math.floor(sec/3600)}h ${String(Math.floor((sec%3600)/60)).padStart(2,'0')}m / 10h 00m`;
+    document.getElementById('legalBar').style.width = Math.min(100, (sec/36000)*100) + '%';
+    document.getElementById('hoursTableBody').innerHTML = hoursLogs.slice(0,30).map(r => `<tr><td>${r.date}</td><td><strong>${r.type}</strong></td><td>${r.platforms||'-'}</td><td>${r.start_time}</td><td>${r.end_time}</td><td>${Math.max(1,Math.round(r.duration_sec/60))} min</td></tr>`).join('');
+  }
+
+  async function saveFinance() {
+    const v = id => parseFloat(document.getElementById(id).value) || 0;
+    const gross = v('finUber')+v('finBolt')+v('finPop')+v('finVloz')+v('finTips'), expenses = v('finEnergyCost')+v('finTolls')+v('finRent'), net = gross - expenses;
+    const row = { driver_id: currentUser.id, date: document.getElementById('finDate').value, km: v('finKm'), uber: v('finUber'), bolt: v('finBolt'), pop: v('finPop'), vloz: v('finVloz'), tips: v('finTips'), energy_type: document.getElementById('finEnergyType').value, energy_qty: v('finEnergyQty'), energy_cost: v('finEnergyCost'), tolls: v('finTolls'), rent: v('finRent'), gross, expenses, net };
+    await db.from('registos_financeiros').insert([row]); finLogs.unshift(row); renderFinance();
+    ['finKm','finUber','finBolt','finPop','finVloz','finTips','finEnergyQty','finEnergyCost','finTolls','finRent'].forEach(i=>document.getElementById(i).value='');
+    alert('Registo guardado!');
+  }
+
+  function renderFinance() {
+    const g = finLogs.reduce((a,r)=>a+Number(r.gross||0),0), n = finLogs.reduce((a,r)=>a+Number(r.net||0),0), k = finLogs.reduce((a,r)=>a+Number(r.km||0),0);
+    document.getElementById('sumGross').textContent = g.toFixed(2)+' €'; document.getElementById('sumNet').textContent = n.toFixed(2)+' €'; document.getElementById('sumPerKm').textContent = (k>0?(g/k).toFixed(2):'0.00')+' €/km';
+  }
+
+  async function changePassword() { const np = document.getElementById('newPassInput').value; if (np.length<4) return alert('Mín. 4 caracteres.'); await db.from('motoristas').update({ password: np }).eq('id', currentUser.id); alert('Atualizada!'); }
+  function logout() { localStorage.removeItem('tvde_user_id'); location.reload(); }
+
+  /* ADMIN */
+  async function openAdminModal() {
+    const pin = prompt('Insere o PIN de Administrador:');
+    if (pin !== ADMIN_PIN) return pin !== null ? alert('PIN incorreto.') : null;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.add('hidden');
+    document.getElementById('adminScreen').classList.remove('hidden');
+    await admLoadDrivers();
+  }
+
+  function closeAdmin() {
+    document.getElementById('adminScreen').classList.add('hidden');
+    if (currentUser) document.getElementById('appScreen').classList.remove('hidden');
+    else document.getElementById('authScreen').classList.remove('hidden');
+  }
+
+  async function admLoadDrivers() {
+    const { data } = await db.from('motoristas').select('*').order('id', { ascending: true });
+    admDrivers = data || [];
+    const today = new Date(); let active=0, expiring=0, blocked=0, rev=0;
+    admDrivers.forEach(d => {
+      const diff = Math.ceil((new Date(d.valid_until)-today)/86400000);
+      if (d.suspended||diff<0) blocked++;
+      else { active++; if (diff<=7) expiring++; if (d.plan.includes('Mensal')) rev+=7.5; else if (d.plan.includes('Trimestral')) rev+=6; else if (d.plan.includes('Anual')) rev+=5; }
+    });
+    document.getElementById('stActive').textContent = active;
+    document.getElementById('stExpiring').textContent = expiring;
+    document.getElementById('stBlocked').textContent = blocked;
+    document.getElementById('stRevenue').textContent = rev.toFixed(2)+' €';
+    admRenderTable();
+  }
+
+  function admRenderTable() {
+    const q = document.getElementById('admSearch').value.toLowerCase(), today = new Date();
+    document.getElementById('admTableBody').innerHTML = admDrivers.filter(d => d.id.toLowerCase().includes(q)||d.name.toLowerCase().includes(q)||d.email.toLowerCase().includes(q)||d.license.toLowerCase().includes(q)).map(d => {
+      const diff = Math.ceil((new Date(d.valid_until)-today)/86400000);
+      let badge = d.suspended ? '<span class="badge b-bad">Suspenso</span>' : (diff<0 ? '<span class="badge b-bad">Expirado</span>' : (diff<=7 ? `<span class="badge b-warn">Expira ${diff}d</span>` : '<span class="badge b-ok">Ativo</span>'));
+      return `<tr>
+        <td><strong>#${d.id}</strong></td>
+        <td>${d.name}<br/><small style="color:var(--muted)">${d.email}</small></td>
+        <td>${d.license}<br/><small style="color:var(--muted)">Senha: ${d.password}</small></td>
+        <td>${d.plan}<br/><small>${d.valid_until}</small></td>
+        <td>${badge}</td>
+        <td style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-green btn-sm" onclick="admRenew('${d.id}',30,'Mensal (7,50€)')">+30d</button>
+          <button class="btn btn-blue btn-sm" onclick="admRenew('${d.id}',90,'Trimestral (18€)')">+90d</button>
+          <button class="btn btn-blue btn-sm" onclick="admRenew('${d.id}',365,'Anual (60€)')">+1A</button>
+          <button class="btn btn-amber btn-sm" onclick="admSuspend('${d.id}',${!d.suspended})">${d.suspended?'Ativar':'Susp.'}</button>
+          <button class="btn btn-red btn-sm" onclick="admDelete('${d.id}')">X</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function admCreateDriver() {
+    const id = document.getElementById('admId').value.trim().padStart(3,'0'), name = document.getElementById('admName').value.trim(), email = document.getElementById('admEmail').value.trim().toLowerCase(), license = document.getElementById('admLicense').value.trim(), plate = document.getElementById('admPlate').value.trim().toUpperCase(), password = document.getElementById('admPass').value.trim()||'1234', [plan, pr, dy] = document.getElementById('admPlan').value.split('|');
+    if (!id||!name||!email||!license) return alert('Preenche ID, Nome, Email e Licença.');
+    const exp = new Date(); exp.setDate(exp.getDate()+parseInt(dy,10));
+    const { error } = await db.from('motoristas').insert([{ id, name, email, password, license, plate, plan, price: parseFloat(pr), valid_until: exp.toISOString().split('T')[0], suspended: false }]);
+    if (error) return alert('Erro ao criar (ID ou Email repetido).');
+    ['admId','admName','admEmail','admLicense','admPlate','admPass'].forEach(i=>document.getElementById(i).value='');
+    admLoadDrivers();
+  }
+
+  async function admRenew(id, days, plan) {
+    const d = admDrivers.find(x=>x.id===id), b = new Date(d.valid_until)>new Date()?new Date(d.valid_until):new Date();
+    b.setDate(b.getDate()+days);
+    await db.from('motoristas').update({ valid_until: b.toISOString().split('T')[0], plan, suspended: false }).eq('id', id);
+    admLoadDrivers();
+  }
+
+  async function admSuspend(id, s) { await db.from('motoristas').update({ suspended: s }).eq('id', id); admLoadDrivers(); }
+  async function admDelete(id) { if (confirm('Eliminar motorista #'+id+'?')) { await db.from('motoristas').delete().eq('id', id); admLoadDrivers(); } }
+  async function exportAllBackup() {
+    const { data: h } = await db.from('registos_horas').select('*'), { data: f } = await db.from('registos_financeiros').select('*');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ drivers: admDrivers, hours: h, finance: f })], { type: 'application/json' }));
+    a.download = `backup_tvde_control_${new Date().toISOString().split('T')[0]}.json`; a.click();
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const id = localStorage.getItem('tvde_user_id');
+    if (id) { const { data } = await db.from('motoristas').select('*').eq('id', id).single(); if (data && !data.suspended) enterApp(data); }
+  });
+</script>
+</body>
+</html>
