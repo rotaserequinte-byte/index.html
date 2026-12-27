@@ -99,7 +99,7 @@
       <button class="btn btn-green" onclick="handleLogin()">Entrar na Aplicação</button>
     </div>
     <div id="formRegister" class="card hidden">
-      <h3>Novo Registo (7 Dias Grátis)</h3>
+      <h3>Novo Registo</h3>
       <label>Nome Completo</label>
       <input type="text" id="regName" placeholder="Ex: João Silva" />
       <label>Email</label>
@@ -114,7 +114,7 @@
     </div>
     <div class="card" style="font-size:0.82rem; color:var(--muted);">
       <strong>Planos TVDE Control:</strong><br/>
-      • 7 Dias Grátis no registo • Mensal: <strong>7,50 €</strong> • Trimestral: <strong>18,00 €</strong> • Anual: <strong>60,00 €</strong>
+      Plano Base — Horas + Km: Mensal <strong>7,50 €</strong> | Trimestral <strong>18 €</strong> | Semestral <strong>36 €</strong> | Anual <strong>60 €</strong><br/>Plano Completo — Todas as funcionalidades: Mensal <strong>9,50 €</strong> | Trimestral <strong>25 €</strong> | Semestral <strong>45 €</strong> | Anual <strong>75 €</strong><br/><strong>Sem período experimental gratuito.</strong> A ativação é feita pelo administrador após confirmação do pagamento.
     </div>
   </div>
 
@@ -236,7 +236,6 @@
         <option value="Mensal|7.50|30">Mensal — 7,50 € (30 dias)</option>
         <option value="Trimestral|18.00|90">Trimestral — 18,00 € (90 dias)</option>
         <option value="Anual|60.00|365">Anual — 60,00 € (365 dias)</option>
-        <option value="Teste 7 Dias|0|7">Teste Grátis (7 dias)</option>
       </select>
       <button class="btn btn-green" onclick="admCreateDriver()">Criar Motorista</button>
     </div>
@@ -254,7 +253,7 @@
 </div>
 
 <script>
-  const ADMIN_PIN = 'admin1976';
+  // Admin access is authorized by Supabase Auth app_metadata, never a browser PIN.
   const db = window.supabase.createClient('https://jwrintlswbhddcdayaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
   let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
   document.getElementById('finDate').valueAsDate = new Date();
@@ -265,23 +264,35 @@
 
   async function handleRegister() {
     const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), license = document.getElementById('regLicense').value.trim(), plate = document.getElementById('regPlate').value.trim().toUpperCase(), password = document.getElementById('regPass').value;
-    if (!name || !email || !license || password.length < 4) return showAuthError('Preenche todos os campos obrigatórios (mín. 4 caracteres na senha).');
-    const { data: ex } = await db.from('motoristas').select('id').order('id', { ascending: false }).limit(1);
-    let nextNum = (ex && ex.length > 0 && !isNaN(parseInt(ex[0].id, 10))) ? parseInt(ex[0].id, 10) + 1 : 1;
-    const id = String(nextNum).padStart(3, '0'), vd = new Date(); vd.setDate(vd.getDate() + 7);
-    const newDriver = { id, name, email, password, license, plate, plan: 'Teste 7 Dias', price: 0, valid_until: vd.toISOString().split('T')[0], suspended: false };
-    const { error } = await db.from('motoristas').insert([newDriver]);
-    if (error) return showAuthError('Erro ao registar (este email já existe).');
-    enterApp(newDriver);
+    if (!name || !email || !license || password.length < 8) return showAuthError('Preenche os campos obrigatórios. A senha deve ter pelo menos 8 caracteres.');
+    const { data, error } = await db.auth.signUp({ email, password, options: { data: { name, license, plate } } });
+    if (error) return showAuthError(error.message);
+    if (!data.session) return showAuthError('Conta criada. Confirma o email e depois entra para concluir o perfil.');
+    await ensureDriverProfile(data.user);
+  }
+
+  async function ensureDriverProfile(authUser) {
+    const { data: existing, error: readError } = await db.from('motoristas').select('*').eq('auth_user_id', authUser.id).maybeSingle();
+    if (readError) return showAuthError('Não foi possível carregar o perfil. Confirma se a migração de segurança foi aplicada.');
+    if (existing) {
+      if (existing.suspended) return showAuthError('Conta suspensa. Contacta o administrador.');
+      if (existing.valid_until < new Date().toISOString().split('T')[0]) return showAuthError(`Subscrição expirada em ${existing.valid_until}.`);
+      return enterApp(existing);
+    }
+    const meta = authUser.user_metadata || {};
+    if (!meta.name || !meta.license) return showAuthError('Conta autenticada, mas falta concluir os dados do motorista. Contacta o administrador.');
+    const id = 'M' + authUser.id.replace(/-/g,'').slice(0,8).toUpperCase();
+    const profile = { id, auth_user_id: authUser.id, name: meta.name, email: authUser.email, license: meta.license, plate: meta.plate || '', plan: 'Base', price: 7.5, valid_until: new Date().toISOString().split('T')[0], suspended: false };
+    const { data: created, error } = await db.from('motoristas').insert([profile]).select('*').single();
+    if (error) return showAuthError('Autenticação feita, mas perfil não criado. Verifica as políticas RLS.');
+    enterApp(created);
   }
 
   async function handleLogin() {
     const u = document.getElementById('loginUser').value.trim().toLowerCase(), p = document.getElementById('loginPass').value;
-    const { data, error } = await db.from('motoristas').select('*').or(`email.eq.${u},id.eq.${u}`).eq('password', p).single();
-    if (error || !data) return showAuthError('Credenciais inválidas.');
-    if (data.suspended) return showAuthError('Conta suspensa. Contacta o administrador.');
-    if (data.valid_until < new Date().toISOString().split('T')[0]) return showAuthError(`Subscrição expirada em ${data.valid_until}.`);
-    enterApp(data);
+    const { data, error } = await db.auth.signInWithPassword({ email: u, password: p });
+    if (error || !data.user) return showAuthError('Email ou senha inválidos.');
+    await ensureDriverProfile(data.user);
   }
 
   async function enterApp(user) {
@@ -354,13 +365,13 @@
     document.getElementById('sumGross').textContent = g.toFixed(2)+' €'; document.getElementById('sumNet').textContent = n.toFixed(2)+' €'; document.getElementById('sumPerKm').textContent = (k>0?(g/k).toFixed(2):'0.00')+' €/km';
   }
 
-  async function changePassword() { const np = document.getElementById('newPassInput').value; if (np.length<4) return alert('Mín. 4 caracteres.'); await db.from('motoristas').update({ password: np }).eq('id', currentUser.id); alert('Atualizada!'); }
-  function logout() { localStorage.removeItem('tvde_user_id'); location.reload(); }
+  async function changePassword() { const np = document.getElementById('newPassInput').value; if (np.length<8) return alert('Mín. 8 caracteres.'); const { error } = await db.auth.updateUser({ password: np }); if (error) return alert(error.message); alert('Senha atualizada na autenticação segura.'); }
+  async function logout() { await db.auth.signOut(); localStorage.removeItem('tvde_user_id'); location.reload(); }
 
   /* ADMIN */
   async function openAdminModal() {
-    const pin = prompt('Insere o PIN de Administrador:');
-    if (pin !== ADMIN_PIN) return pin !== null ? alert('PIN incorreto.') : null;
+    const { data: authData } = await db.auth.getUser();
+    if (authData.user?.app_metadata?.role !== 'admin') return alert('Acesso reservado à conta de administrador autenticada no Supabase.');
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('appScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.remove('hidden');
@@ -397,7 +408,7 @@
       return `<tr>
         <td><strong>#${d.id}</strong></td>
         <td>${d.name}<br/><small style="color:var(--muted)">${d.email}</small></td>
-        <td>${d.license}<br/><small style="color:var(--muted)">Senha: ${d.password}</small></td>
+        <td>${d.license}</td>
         <td>${d.plan}<br/><small>${d.valid_until}</small></td>
         <td>${badge}</td>
         <td style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -411,15 +422,7 @@
     }).join('');
   }
 
-  async function admCreateDriver() {
-    const id = document.getElementById('admId').value.trim().padStart(3,'0'), name = document.getElementById('admName').value.trim(), email = document.getElementById('admEmail').value.trim().toLowerCase(), license = document.getElementById('admLicense').value.trim(), plate = document.getElementById('admPlate').value.trim().toUpperCase(), password = document.getElementById('admPass').value.trim()||'1234', [plan, pr, dy] = document.getElementById('admPlan').value.split('|');
-    if (!id||!name||!email||!license) return alert('Preenche ID, Nome, Email e Licença.');
-    const exp = new Date(); exp.setDate(exp.getDate()+parseInt(dy,10));
-    const { error } = await db.from('motoristas').insert([{ id, name, email, password, license, plate, plan, price: parseFloat(pr), valid_until: exp.toISOString().split('T')[0], suspended: false }]);
-    if (error) return alert('Erro ao criar (ID ou Email repetido).');
-    ['admId','admName','admEmail','admLicense','admPlate','admPass'].forEach(i=>document.getElementById(i).value='');
-    admLoadDrivers();
-  }
+  async function admCreateDriver() { alert('A criação de contas de motorista pelo administrador exige uma função segura no servidor. Esta versão não guarda passwords na tabela nem cria contas com PIN no navegador.'); }
 
   async function admRenew(id, days, plan) {
     const d = admDrivers.find(x=>x.id===id), b = new Date(d.valid_until)>new Date()?new Date(d.valid_until):new Date();
@@ -437,8 +440,8 @@
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
-    const id = localStorage.getItem('tvde_user_id');
-    if (id) { const { data } = await db.from('motoristas').select('*').eq('id', id).single(); if (data && !data.suspended) enterApp(data); }
+    const { data } = await db.auth.getSession();
+    if (data.session?.user) await ensureDriverProfile(data.session.user);
   });
 </script>
 </body>
