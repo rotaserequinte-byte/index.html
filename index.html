@@ -109,8 +109,8 @@
         <div><label>Matrícula Viatura</label><input type="text" id="regPlate" placeholder="AA-00-BB" /></div>
       </div>
       <label>Criar Palavra-passe</label>
-      <input type="password" id="regPass" placeholder="Mínimo 4 caracteres" />
-      <button class="btn btn-green" onclick="handleRegister()">Criar Conta e Gerar ID</button>
+      <input type="password" id="regPass" placeholder="Mínimo 8 caracteres" />
+      <button class="btn btn-green" onclick="handleRegister()">Criar Conta</button>
     </div>
     <div class="card" style="font-size:0.82rem; color:var(--muted);">
       <strong>Planos TVDE Control:</strong><br/>
@@ -276,16 +276,16 @@
     if (readError) return showAuthError('Não foi possível carregar o perfil. Confirma se a migração de segurança foi aplicada.');
     if (existing) {
       if (existing.suspended) return showAuthError('Conta suspensa. Contacta o administrador.');
-      if (existing.valid_until < new Date().toISOString().split('T')[0]) return showAuthError(`Subscrição expirada em ${existing.valid_until}.`);
+      if (existing.valid_until < new Date().toISOString().split('T')[0]) return showAuthError('Conta criada, mas ainda não está ativa. Aguarda a confirmação do pagamento e ativação pelo administrador.');
       return enterApp(existing);
     }
     const meta = authUser.user_metadata || {};
     if (!meta.name || !meta.license) return showAuthError('Conta autenticada, mas falta concluir os dados do motorista. Contacta o administrador.');
     const id = 'M' + authUser.id.replace(/-/g,'').slice(0,8).toUpperCase();
-    const profile = { id, auth_user_id: authUser.id, name: meta.name, email: authUser.email, license: meta.license, plate: meta.plate || '', plan: 'Base', price: 7.5, valid_until: new Date().toISOString().split('T')[0], suspended: false };
+    const profile = { id, auth_user_id: authUser.id, name: meta.name, email: authUser.email, license: meta.license, plate: meta.plate || '', plan: 'Base', price: 7.5, valid_until: '1970-01-01', suspended: false };
     const { data: created, error } = await db.from('motoristas').insert([profile]).select('*').single();
     if (error) return showAuthError('Autenticação feita, mas perfil não criado. Verifica as políticas RLS.');
-    enterApp(created);
+    showAuthError('Registo criado. A conta fica bloqueada até o administrador confirmar o pagamento e ativar a subscrição. Não existe período grátis.');
   }
 
   async function handleLogin() {
@@ -422,7 +422,7 @@
     }).join('');
   }
 
-  async function admCreateDriver() { alert('A criação de contas de motorista pelo administrador exige uma função segura no servidor. Esta versão não guarda passwords na tabela nem cria contas com PIN no navegador.'); }
+  async function admCreateDriver() { alert('Para criar contas pelo administrador é necessária uma função segura no servidor Supabase. Use Criar Conta Nova para o motorista se registar; depois o administrador ativa o plano após pagamento.'); }
 
   async function admRenew(id, days, plan) {
     const d = admDrivers.find(x=>x.id===id), b = new Date(d.valid_until)>new Date()?new Date(d.valid_until):new Date();
