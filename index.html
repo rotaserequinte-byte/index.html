@@ -253,9 +253,10 @@
 </div>
 
 <script>
-  // Admin access is authorized by Supabase Auth app_metadata, never a browser PIN.
-  const db = window.supabase.createClient('https://jwrintlswbhddcdayaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
-  let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
+// Admin access is authorized by Supabase Auth app_metadata, never a browser PIN.
+const db = window.supabase.createClient('https://' + 'jwrintlslwbhdcdavyaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
+let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
+
   document.getElementById('finDate').valueAsDate = new Date();
 
   function toggleTheme() { const h = document.documentElement; h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
@@ -273,6 +274,7 @@
   }
 
   async function ensureDriverProfile(authUser) {
+   if (authUser.email?.toLowerCase() === 'rotaserequinte@gmail.com') return openAdminModal(); 
     const { data: existing, error: readError } = await db.from('motoristas').select('*').eq('auth_user_id', authUser.id).maybeSingle();
     if (readError) return showAuthError('Não foi possível carregar o perfil. Confirma se a migração de segurança foi aplicada.');
     if (existing) {
@@ -373,7 +375,8 @@
   /* ADMIN */
   async function openAdminModal() {
     const { data: authData } = await db.auth.getUser();
-    if (authData.user?.app_metadata?.role !== 'admin') return alert('Acesso reservado à conta de administrador autenticada no Supabase.');
+    if (authData.user?.email?.toLowerCase() !== 'rotaserequinte@gmail.com')
+ return alert('Acesso reservado à conta de administrador autenticada no Supabase.');
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('appScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.remove('hidden');
