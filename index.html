@@ -254,7 +254,8 @@
 
 <script>
 // Admin access is authorized by Supabase Auth app_metadata, never a browser PIN.
-const db = window.supabase.createClient('https://' + 'jwrintlslwbhdcdavyaz.supabase.co', 'sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK');
+const db = window.supabase.createClient("https://" + "jwrintlslwbhdcdavyaz" + ".supabase.co", "sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK");
+
 let currentUser = null, activeActivity = null, activityStart = null, timerInterval = null, hoursLogs = [], finLogs = [], admDrivers = [];
 
   document.getElementById('finDate').valueAsDate = new Date();
