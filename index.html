@@ -251,5 +251,7 @@ function adminTogglePlan(i){const k=Object.keys(PLAN_PRICES);users[i].plan=k[(k.
 function adminDeleteUser(i){if(confirm("Apagar "+users[i].id+"?")){users.splice(i,1);saveStorage();renderAdminPanel();}}
 if(currentUser)renderDashboard();
 </script>
-</body>
+</body><script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');}</script>
 </html>
