@@ -542,218 +542,242 @@
         renderDashboard();
     }
 
-    function login() {
-        const loginId = document.getElementById("loginEmail").value.trim().toLowerCase();
+    function login() {    function login() {
+        const loginInput = document.getElementById("loginEmail").value.trim();
         const pass = document.getElementById("loginPass").value.trim();
 
-        const user = users.find(u => u.email === loginId || u.id.toLowerCase() === loginId);
-        if (!user || user.pass !== pass) return showAlert("Credenciais inválidas.", true);
-        if (user.status === "pending") return showAlert("Conta " + user.id + " aguarda ativação. Insira o código acima após pagamento.", true);
-        if (user.status === "suspended") return showAlert("Conta suspensa. Contacte o administrador.", true);
-        if (user.expiresAt && new Date(user.expiresAt) < new Date()) return showAlert("Subscrição expirada. Insira um novo código de renovação.", true);
+        if (!loginInput || !pass) {
+            return showAlert("Preencha o Email/ID e a Palavra-passe.", true);
+        }
+
+        const user = users.find(u =>
+            (u.email.toLowerCase() === loginInput.toLowerCase() || u.id.toUpperCase() === loginInput.toUpperCase()) &&
+            u.pass === pass
+        );
+
+        if (!user) {
+            return showAlert("Credenciais incorretas ou conta não encontrada neste dispositivo.", true);
+        }
+
+        if (user.status !== "active" || !user.expiresAt || new Date(user.expiresAt) <= new Date()) {
+            return showAlert("Conta pendente ou expirada (" + user.id + "). Introduza um código de ativação válido.", true);
+        }
 
         currentUser = user;
-        localStorage.setItem("tvde_session", JSON.stringify(user));
+        localStorage.setItem("tvde_session", JSON.stringify(currentUser));
         renderDashboard();
     }
 
     function logout() {
+        if (shiftRunning) {
+            if (!confirm("Tem um turno a decorrer. Deseja mesmo sair sem gravar o turno?")) return;
+            clearInterval(shiftInterval);
+            shiftRunning = false;
+            shiftSeconds = 0;
+        }
         currentUser = null;
         localStorage.removeItem("tvde_session");
         document.getElementById("driverDashboard").classList.add("hidden");
         document.getElementById("authSection").classList.remove("hidden");
-        document.getElementById("btnLogout").classList.add("hidden");
         document.getElementById("userHeaderBadge").classList.add("hidden");
+        document.getElementById("btnLogout").classList.add("hidden");
+        document.getElementById("authAlert").classList.add("hidden");
     }
 
     function renderDashboard() {
         if (!currentUser) return;
-        const fresh = users.find(u => u.id === currentUser.id);
-        if (fresh) currentUser = fresh;
+
+        // Atualizar referência do utilizador
+        const freshUser = users.find(u => u.id === currentUser.id);
+        if (freshUser) {
+            currentUser = freshUser;
+            localStorage.setItem("tvde_session", JSON.stringify(currentUser));
+        }
+
+        // Verificar expiração
+        if (currentUser.status !== "active" || !currentUser.expiresAt || new Date(currentUser.expiresAt) <= new Date()) {
+            logout();
+            return showAlert("A sua subscrição expirou. Insira um código de renovação.", true);
+        }
 
         document.getElementById("authSection").classList.add("hidden");
         document.getElementById("driverDashboard").classList.remove("hidden");
         document.getElementById("btnLogout").classList.remove("hidden");
 
         const badge = document.getElementById("userHeaderBadge");
-        badge.textContent = currentUser.id + " • " + currentUser.name;
+        badge.textContent = currentUser.id + " • " + currentUser.name.split(" ")[0];
         badge.classList.remove("hidden");
 
-        document.getElementById("dashUserName").textContent = currentUser.name + " (" + currentUser.id + ")";
-        document.getElementById("dashUserMeta").textContent = "Matrícula: " + (currentUser.plate || "N/D") + " | CMTVDE: " + (currentUser.license || "N/D") + (currentUser.fleet ? " | Frota: " + currentUser.fleet : "");
-
         const planInfo = PLAN_PRICES[currentUser.plan] || PLAN_PRICES.ind_base;
+        const expDateStr = new Date(currentUser.expiresAt).toLocaleDateString("pt-PT");
+
+        document.getElementById("dashUserName").textContent = currentUser.name + " (" + currentUser.id + ")";
+        document.getElementById("dashUserMeta").textContent =
+            "CMTVDE: " + (currentUser.license || "N/D") +
+            " | Matrícula: " + (currentUser.plate || "N/D") +
+            (currentUser.fleet ? " | Frota: " + currentUser.fleet : "");
+
         const planBadge = document.getElementById("dashPlanBadge");
         planBadge.textContent = planInfo.name;
-        planBadge.className = "tag " + (planInfo.full ? "tag-em" : "tag-sky");
-        document.getElementById("dashExpiry").textContent = currentUser.expiresAt ? "Válido até: " + new Date(currentUser.expiresAt).toLocaleDateString("pt-PT") : "";
-        document.getElementById("kmDate").valueAsDate = new Date();
+        planBadge.className = "tag " + (planInfo.full ? "tag-purp" : "tag-em");
+        document.getElementById("dashExpiry").textContent = "Válido até: " + expDateStr;
 
-        const financeOverlay = document.getElementById("financeLockOverlay");
+        // Bloqueio do Plano Base vs Completo
+        const lockOverlay = document.getElementById("financeLockOverlay");
         const btnPdf = document.getElementById("btnExportPDF");
         if (planInfo.full) {
-            financeOverlay.classList.add("hidden");
+            lockOverlay.classList.add("hidden");
             btnPdf.disabled = false;
-            btnPdf.textContent = "📄 Exportar Relatório PDF (ACT)";
+            btnPdf.title = "Exportar Relatório ACT";
         } else {
-            financeOverlay.classList.remove("hidden");
+            lockOverlay.classList.remove("hidden");
             btnPdf.disabled = true;
-            btnPdf.textContent = "🔒 PDF ACT (Plano Completo)";
+            btnPdf.title = "Disponível apenas no Plano Completo";
         }
-        renderLogs();
+
+        document.getElementById("kmDate").value = new Date().toISOString().split("T")[0];
+        renderLogsTable();
     }
 
     function formatTime(sec) {
         const h = String(Math.floor(sec / 3600)).padStart(2, "0");
         const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
         const s = String(sec % 60).padStart(2, "0");
-        return h + ":" + m + ":" + s;
+        return `${h}:${m}:${s}`;
     }
 
     function startShift() {
         if (shiftRunning) return;
         shiftRunning = true;
-        const st = document.getElementById("shiftStatusText");
-        st.textContent = "Em Condução (Ativo)";
-        st.style.color = "#34d399";
+        document.getElementById("shiftStatusText").textContent = "Em Condução";
+        document.getElementById("shiftStatusText").style.color = "#34d399";
         document.getElementById("btnStartShift").classList.add("hidden");
         document.getElementById("btnPauseShift").classList.remove("hidden");
         document.getElementById("btnStopShift").classList.remove("hidden");
+
         shiftInterval = setInterval(() => {
             shiftSeconds++;
             document.getElementById("timerDisplay").textContent = formatTime(shiftSeconds);
+
+            // Alerta às 4h30 (16200 segundos)
+            if (shiftSeconds === 16200) {
+                alert("⚠️ AVISO LEI TVDE: Atingiu 4h30 de condução! Deve efetuar uma pausa obrigatória de 45 minutos.");
+            }
+            // Alerta às 10h00 (36000 segundos)
+            if (shiftSeconds === 36000) {
+                alert("🚨 LIMITE DIÁRIO TVDE: Atingiu o limite máximo legal de 10 horas de condução diária!");
+            }
         }, 1000);
     }
 
     function pauseShift() {
+        if (!shiftRunning) return;
         clearInterval(shiftInterval);
         shiftRunning = false;
-        const st = document.getElementById("shiftStatusText");
-        st.textContent = "Em Pausa";
-        st.style.color = "#fbbf24";
-        const btnStart = document.getElementById("btnStartShift");
-        btnStart.classList.remove("hidden");
-        btnStart.textContent = "▶ Retomar Turno";
+        document.getElementById("shiftStatusText").textContent = "Em Pausa";
+        document.getElementById("shiftStatusText").style.color = "#fbbf24";
+        document.getElementById("btnStartShift").textContent = "▶ Retomar Turno";
+        document.getElementById("btnStartShift").classList.remove("hidden");
         document.getElementById("btnPauseShift").classList.add("hidden");
     }
 
     function stopShift() {
         clearInterval(shiftInterval);
         shiftRunning = false;
+
         if (shiftSeconds > 0) {
-            logs.unshift({ userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Duração: " + formatTime(shiftSeconds), net: "-" });
+            const today = new Date().toLocaleDateString("pt-PT");
+            logs.unshift({
+                id: Date.now(),
+                userId: currentUser.id,
+                date: today,
+                type: "Turno TVDE",
+                detail: "Tempo de condução: " + formatTime(shiftSeconds),
+                net: null
+            });
             saveStorage();
-            renderLogs();
+            renderLogsTable();
         }
+
         shiftSeconds = 0;
         document.getElementById("timerDisplay").textContent = "00:00:00";
         document.getElementById("shiftStatusText").textContent = "Turno Parado";
-        const btnStart = document.getElementById("btnStartShift");
-        btnStart.classList.remove("hidden");
-        btnStart.textContent = "▶ Iniciar Turno";
+        document.getElementById("shiftStatusText").style.color = "#fbbf24";
+        document.getElementById("btnStartShift").textContent = "▶ Iniciar Turno";
+        document.getElementById("btnStartShift").classList.remove("hidden");
         document.getElementById("btnPauseShift").classList.add("hidden");
         document.getElementById("btnStopShift").classList.add("hidden");
     }
 
     function saveKmLog() {
-        const date = document.getElementById("kmDate").value;
+        const dateVal = document.getElementById("kmDate").value;
         const start = parseFloat(document.getElementById("kmStart").value);
         const end = parseFloat(document.getElementById("kmEnd").value);
-        if (!date || isNaN(start) || isNaN(end) || end < start) return alert("Verifique os quilómetros.");
-        logs.unshift({ userId: currentUser.id, date: new Date(date).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: start + " → " + end + " km (" + (end - start) + " km)", net: "-" });
+
+        if (!dateVal || isNaN(start) || isNaN(end) || end < start) {
+            return alert("Verifique a data e os valores de quilómetros (Km Finais devem ser superiores aos Iniciais).");
+        }
+
+        const totalKm = (end - start).toFixed(1);
+        const formattedDate = new Date(dateVal).toLocaleDateString("pt-PT");
+
+        logs.unshift({
+            id: Date.now(),
+            userId: currentUser.id,
+            date: formattedDate,
+            type: "Quilómetros",
+            detail: `${start} km → ${end} km (${totalKm} km percorridos)`,
+            net: null
+        });
         saveStorage();
-        renderLogs();
-        document.getElementById("kmStart").value = "";
+        renderLogsTable();
+
+        document.getElementById("kmStart").value = end;
         document.getElementById("kmEnd").value = "";
+        alert("Quilómetros registados com sucesso!");
     }
 
     function saveFinanceLog() {
+        const planInfo = PLAN_PRICES[currentUser.plan] || PLAN_PRICES.ind_base;
+        if (!planInfo.full) return;
+
         const uber = parseFloat(document.getElementById("earnUber").value) || 0;
         const bolt = parseFloat(document.getElementById("earnBolt").value) || 0;
         const fuel = parseFloat(document.getElementById("expFuel").value) || 0;
         const other = parseFloat(document.getElementById("expOther").value) || 0;
-        const net = (uber + bolt) - (fuel + other);
-        logs.unshift({ userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + (uber + bolt).toFixed(2) + "€ | Desp: " + (fuel + other).toFixed(2) + "€", net: net.toFixed(2) + " €" });
+
+        if (uber === 0 && bolt === 0 && fuel === 0 && other === 0) {
+            return alert("Introduza pelo menos um valor de ganho ou despesa.");
+        }
+
+        const gross = uber + bolt;
+        const expenses = fuel + other;
+        const net = gross - expenses;
+        const today = new Date().toLocaleDateString("pt-PT");
+
+        logs.unshift({
+            id: Date.now(),
+            userId: currentUser.id,
+            date: today,
+            type: "Faturação",
+            detail: `Bruto: ${gross.toFixed(2)}€ | Despesas: ${expenses.toFixed(2)}€`,
+            net: net
+        });
         saveStorage();
-        renderLogs();
-        ["earnUber", "earnBolt", "expFuel", "expOther"].forEach(id => document.getElementById(id).value = "");
+        renderLogsTable();
+
+        document.getElementById("earnUber").value = "";
+        document.getElementById("earnBolt").value = "";
+        document.getElementById("expFuel").value = "";
+        document.getElementById("expOther").value = "";
+        alert("Registo financeiro guardado!");
     }
 
-    function renderLogs() {
+    function renderLogsTable() {
         const tbody = document.getElementById("logsTableBody");
         const userLogs = logs.filter(l => l.userId === currentUser.id);
-        tbody.innerHTML = userLogs.length
-            ? userLogs.map(l => '<tr><td>' + l.date + '</td><td><strong>' + l.type + '</strong></td><td>' + l.detail + '</td><td style="color:var(--em);font-weight:700;">' + l.net + '</td></tr>').join("")
-            : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">Sem registos.</td></tr>';
-    }
 
-    function openAdminModal() {
-        document.getElementById("adminModal").classList.remove("hidden");
-        document.getElementById("adminPinBox").classList.remove("hidden");
-        document.getElementById("adminPanelContent").classList.add("hidden");
-        document.getElementById("adminPinInput").value = "";
-    }
+        if (userLogs.length === 0) {
 
-    function closeAdminModal() { document.getElementById("adminModal").classList.add("hidden"); }
-
-    function verifyAdminPin() {
-        if (document.getElementById("adminPinInput").value === ADMIN_PIN) {
-            document.getElementById("adminPinBox").classList.add("hidden");
-            document.getElementById("adminPanelContent").classList.remove("hidden");
-            renderAdminPanel();
-        } else { alert("PIN incorreto."); }
-    }
-
-    function renderAdminPanel() {
-        const activeUsers = users.filter(u => u.status === "active");
-        const pendingUsers = users.filter(u => u.status === "pending");
-        const estRev = activeUsers.reduce((acc, u) => acc + (PLAN_PRICES[u.plan] ? PLAN_PRICES[u.plan].monthly : 0), 0);
-
-        document.getElementById("statTotalUsers").textContent = users.length;
-        document.getElementById("statActiveUsers").textContent = activeUsers.length;
-        document.getElementById("statPendingUsers").textContent = pendingUsers.length;
-        document.getElementById("statMonthlyRev").textContent = estRev.toFixed(2).replace(".", ",") + " €";
-
-        const tbody = document.getElementById("adminUsersTable");
-        if (!users.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Use o gerador acima para ativar motoristas à distância ou registe contas locais.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = users.map((u, idx) => {
-            const st = u.status === "active" ? '<span class="tag tag-em">ATIVO</span>' : (u.status === "pending" ? '<span class="tag tag-amb">PENDENTE</span>' : '<span class="tag tag-rose">SUSPENSO</span>');
-            return '<tr>' +
-                '<td><strong>' + u.id + ' - ' + u.name + '</strong><div style="font-size:11px;color:var(--muted);">' + u.email + '</div>' + st + '</td>' +
-                '<td><div>' + (u.fleet || "Individual") + '</div><div style="font-size:11px;color:var(--muted);">' + (u.plate || "N/D") + '</div></td>' +
-                '<td><select onchange="changeUserPlan(' + idx + ', this.value)" style="font-size:12px;padding:4px;">' +
-                    '<option value="ind_base" ' + (u.plan === "ind_base" ? "selected" : "") + '>Ind. Base</option>' +
-                    '<option value="ind_comp" ' + (u.plan === "ind_comp" ? "selected" : "") + '>Ind. Completo</option>' +
-                    '<option value="frota_base" ' + (u.plan === "frota_base" ? "selected" : "") + '>Frota Base</option>' +
-                    '<option value="frota_comp" ' + (u.plan === "frota_comp" ? "selected" : "") + '>Frota Completo</option>' +
-                '</select></td>' +
-                '<td>' + (u.expiresAt ? new Date(u.expiresAt).toLocaleDateString("pt-PT") : "Sem dias") + '</td>' +
-                '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-                    '<button onclick="addDays(' + idx + ',30)" class="btn-em btn-sm">+30d</button>' +
-                    '<button onclick="addDays(' + idx + ',90)" class="btn-em btn-sm">+90d</button>' +
-                    '<button onclick="addDays(' + idx + ',365)" class="btn-em btn-sm">+1A</button>' +
-                    '<button onclick="deleteUser(' + idx + ')" class="btn-rose btn-sm">Apagar</button>' +
-                '</div></td></tr>';
-        }).join("");
-    }
-
-    function changeUserPlan(idx, p) { users[idx].plan = p; saveStorage(); renderAdminPanel(); }
-    function addDays(idx, d) {
-        const b = (users[idx].expiresAt && new Date(users[idx].expiresAt) > new Date()) ? new Date(users[idx].expiresAt) : new Date();
-        b.setDate(b.getDate() + d);
-        users[idx].expiresAt = b.toISOString();
-        users[idx].status = "active";
-        saveStorage();
-        renderAdminPanel();
-    }
-    function deleteUser(idx) {
-        if (confirm("Eliminar " + users[idx].name + "?")) { users.splice(idx, 1); saveStorage(); renderAdminPanel(); }
-    }
-
-    if (currentUser) renderDashboard();
-</script>
-</body>
-</html>
+        
+       
