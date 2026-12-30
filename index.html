@@ -47,23 +47,22 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 .tval{font-family:monospace;font-size:44px;font-weight:800;letter-spacing:2px;margin:10px 0;text-align:center}
 .fb{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lock{position:absolute;inset:0;background:rgba(11,17,32,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
-<div class="fg"><select id="rPlan">
-<option value="ind_base|5">Individual Base (5,00€/mês)</option>
-<option value="ind_comp|7.5">Individual Completo (7,50€/mês)</option>
-<option value="ind_sem|13">Individual Semestral Base (13,00€)</option>
-<option value="ind_sem_comp|20">Individual Semestral Completo (20,00€)</option>
-<option value="ind_ano|50">Individual Anual Base (50,00€)</option>
-<option value="ind_ano_comp|90">Individual Anual Completo (90,00€)</option>
-<option value="frota|0">Empresas (Packs de Motoristas com Desconto)</option>
-</select></div>
-<button onclick="register()" class="b-dark w-full">Registar</button>
+.hidden{display:none!important}
+.stat{background:var(--in);border:1px solid #334155;border-radius:12px;padding:10px}
+.stat span{font-size:11px;color:var(--mu)}.stat p{font-size:18px;font-weight:800;margin-top:2px}
+@media print{header,#authSec,#adminSec,.no-print{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #ccc;background:#fff;color:#000}th,td{color:#000;border-bottom:1px solid #ccc}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="badge">TVDE</span><h1>Rotas & Requinte PRO</h1></div>
+<div style="display:flex;gap:8px;align-items:center">
+<span id="hdrBadge" class="tag t-sky hidden"></span>
+<button id="btnOut" onclick="logout()" class="b-rose b-sm hidden">Sair</button>
+<button onclick="openAdmin()" class="b-dark">🔒</button>
 </div>
-</div>
-<div class="card">
-<h3>Preços (Sem Fidelização)</h3>
-<p class="sub">Individual Base: 5€/mês, 13€/semestral, 50€/ano | Individual Completo: 7,50€/mês, 20€/semestral, 90€/ano | Empresas: Descontos especiais com packs de motoristas.</p>
-</div>
-</section>
+</header>
+<main>
 <section id="authSec">
 <div class="g2" style="margin-bottom:16px">
 <div class="card">
@@ -100,21 +99,21 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 <p class="sub">Individual Base: 5€/mês, 13€/semestral, 50€/ano | Individual Completo: 7,50€/mês, 20€/semestral, 90€/ano | Empresas: Descontos especiais com packs de motoristas.</p>
 </div>
 </section>
+<section id="appSec" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+<div class="card fb">
+<div><div id="dName" style="font-weight:700"></div><div id="dMeta" style="font-size:12px;color:var(--mu)"></div></div>
+<div><span id="dPlan" class="tag"></span> <span id="dExp" style="font-size:12px;color:var(--mu)"></span></div>
+</div>
+<div class="card no-print">
+<div class="fb" style="font-size:11px;color:var(--mu)"><span>RELÓGIO TVDE</span><span id="sStat" style="color:#fbbf24;font-weight:700">Parado</span></div>
+<div id="tDisp" class="tval">00:00:00</div>
 <div style="display:flex;justify-content:center;gap:10px">
 <button id="bStart" onclick="startShift()" class="b-em">▶ Iniciar</button>
 <button id="bPause" onclick="pauseShift()" class="b-amb hidden">⏸ Pausa</button>
 <button id="bStop" onclick="stopShift()" class="b-rose hidden">⏹ Terminar</button>
 </div>
 </div>
-<div class="g2 no-print">
-<div class="card"><h3>Quilómetros</h3><div class="fg"><input id="kDate" type="date"></div><div class="g2" style="gap:8px;margin-bottom:10px"><input id="kStart" type="number" placeholder="Iniciais"><input id="kEnd" type="number" placeholder="Finais"></div><button onclick="saveKm()" class="b-sky w-full">Guardar Km</button></div>
-<div class="card"><h3>Faturação</h3><div class="g2" style="gap:8px;margin-bottom:10px"><input id="eUber" type="number" step="0.01" placeholder="Uber"><input id="eBolt" type="number" step="0.01" placeholder="Bolt"><input id="xFuel" type="number" step="0.01" placeholder="Energia"><input id="xOther" type="number" step="0.01" placeholder="Outros"></div><button onclick="saveFin()" class="b-em w-full">Guardar</button><div id="finLock" class="lock hidden"><strong>🔒 Plano Completo</strong></div></div>
-</div>
-<div class="card"><div class="fb" style="margin-bottom:10px"><h3>Histórico</h3><button id="bPdf" onclick="window.print()" class="b-purp no-print">📄 PDF ACT</button></div><div class="tw"><table><thead><tr><th>Data</th><th>Tipo</th><th>Detalhe</th><th>Líquido</th></tr></thead><tbody id="lBody"></tbody></table></div></div>
-<div class="card no-print">
-  <h3>Os Meus Dados (Alterar Licença / Senha)</h3>
-  <div class="g2" style="gap:8px;margin-top:8px;margin-bottom:10px">
-    <input id="uLic" placeholder="Nova Licença CMTVDE">
+ <input id="uLic" placeholder="Nova Licença CMTVDE">
     <input id="uPlate" placeholder="Nova Matrícula">
     <input id="uPass" type="password" placeholder="Nova Senha (deixe vazio para manter)">
   </div>
