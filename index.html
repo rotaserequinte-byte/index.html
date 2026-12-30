@@ -24,7 +24,7 @@
         .btn-dark { background:#334155; color:#f8fafc; border:1px solid #475569; }
         .btn-sm { padding:5px 9px; font-size:11px; }
         .w-full { width:100%; }
-        main { max-width:980px; margin:0 auto; padding:16px 14px 40px; display:flex; flex-direction:column; gap:18px; }
+        main { max-width:1020px; margin:0 auto; padding:16px 14px 40px; display:flex; flex-direction:column; gap:18px; }
         .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; position:relative; overflow:hidden; }
         .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
         .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
@@ -40,7 +40,7 @@
         .alert-err { background:rgba(244,63,94,0.18); border:1px solid rgba(244,63,94,0.4); color:#fecdd3; }
         .alert-ok { background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.4); color:#a7f3d0; }
         .table-wrap { overflow-x:auto; }
-        table { width:100%; border-collapse:collapse; font-size:13px; text-align:left; }
+        table { width:100%; border-collapse:collapse; font-size:12.5px; text-align:left; }
         th { color:var(--muted); font-size:11px; text-transform:uppercase; padding:8px; border-bottom:1px solid #334155; }
         td { padding:9px 8px; border-bottom:1px solid rgba(51,65,85,0.5); }
         .tag { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; }
@@ -54,7 +54,7 @@
         .lock-overlay { position:absolute; inset:0; background:rgba(11,17,32,0.94); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; z-index:10; }
         .hidden { display:none !important; }
         .modal-backdrop { position:fixed; inset:0; background:rgba(2,6,23,0.88); display:flex; align-items:center; justify-content:center; padding:14px; z-index:50; }
-        .modal-box { background:var(--card); border:1px solid #334155; border-radius:16px; width:100%; max-width:900px; max-height:90vh; overflow-y:auto; padding:18px; }
+        .modal-box { background:var(--card); border:1px solid #334155; border-radius:16px; width:100%; max-width:960px; max-height:90vh; overflow-y:auto; padding:18px; }
         .stat-card { background:var(--input); border:1px solid #334155; border-radius:12px; padding:10px; }
         .stat-card span { font-size:11px; color:var(--muted); }
         .stat-card p { font-size:18px; font-weight:800; margin-top:2px; }
@@ -68,7 +68,7 @@
     <div style="display:flex;align-items:center;gap:8px;">
         <span id="userHeaderBadge" class="tag tag-sky hidden"></span>
         <button id="btnLogout" onclick="logout()" class="btn-rose btn-sm hidden">Sair</button>
-        <button onclick="openAdminModal()" class="btn-dark">🔒</button>
+        <button onclick="openAdminModal()" class="btn-dark" title="Administração">🔒</button>
     </div>
 </header>
 <main>
@@ -76,13 +76,14 @@
         <div class="grid-2" style="margin-bottom:16px;">
             <div class="card">
                 <h2>Entrar na Conta</h2>
-                <div class="fg"><label>Email ou ID (#001)</label><input id="loginEmail" type="text"></div>
-                <div class="fg"><label>Palavra-passe</label><input id="loginPass" type="password"></div>
+                <p class="sub">Aceda ao seu registo de turnos TVDE e controlo diário.</p>
+                <div class="fg"><label>Email ou ID (#001)</label><input id="loginEmail" type="text" placeholder="ex: motorista@email.pt ou #001"></div>
+                <div class="fg"><label>Palavra-passe</label><input id="loginPass" type="password" placeholder="••••••••"></div>
                 <button onclick="login()" class="btn-em w-full">Iniciar Sessão</button>
                 <div style="margin-top:16px;padding-top:14px;border-top:1px solid #334155;">
-                    <label style="color:#34d399;font-weight:700;">🔑 Código de Ativação</label>
+                    <label style="color:#34d399;font-weight:700;">🔑 Tem um Código de Ativação / Renovação?</label>
                     <div style="display:flex;gap:8px;margin-top:4px;">
-                        <input id="activationCodeInput" type="text" placeholder="TVDE-001-...">
+                        <input id="activationCodeInput" type="text" placeholder="Cole o código (ex: TVDE-001-...)">
                         <button onclick="redeemCode()" class="btn-sky">Ativar</button>
                     </div>
                 </div>
@@ -90,26 +91,66 @@
             </div>
             <div class="card">
                 <h2>Criar Nova Conta</h2>
+                <p style="font-size:12px;color:#fbbf24;margin-bottom:12px;">⚠️ Sem fidelização. Após criar conta, envie o seu ID ao administrador para ativar.</p>
                 <div class="grid-2" style="gap:8px;margin-bottom:10px;">
-                    <input id="regName" type="text" placeholder="Nome *">
-                    <input id="regEmail" type="email" placeholder="Email *">
-                    <input id="regPass" type="password" placeholder="Senha *">
-                    <input id="regLicense" type="text" placeholder="CMTVDE">
-                    <input id="regPlate" type="text" placeholder="Matrícula">
-                    <input id="regFleet" type="text" placeholder="Frota">
+                    <input id="regName" type="text" placeholder="Nome Completo *">
+                    <input id="regEmail" type="email" placeholder="Email ou Telemóvel *">
+                    <input id="regPass" type="password" placeholder="Palavra-passe *">
+                    <input id="regLicense" type="text" placeholder="Licença CMTVDE">
+                    <input id="regPlate" type="text" placeholder="Matrícula (AA-00-BB)">
+                    <input id="regFleet" type="text" placeholder="Empresa / Frota (Opcional)">
                 </div>
                 <div class="fg">
                     <select id="regDesiredPlan">
-                        <option value="ind_base">Individual Base (4,99€/mês)</option>
-                        <option value="ind_comp">Individual Completo (7,50€/mês)</option>
-                        <option value="frota_base">Frotas Base (3,99€/carro)</option>
-                        <option value="frota_comp">Frotas Completo (5,99€/carro)</option>
+                        <option value="ind_base">Individual Base — Só Horas & Km (5,00€/mês)</option>
+                        <option value="ind_comp">Individual Completo — Tudo + PDF ACT (7,50€/mês)</option>
+                        <option value="frota_base">Empresas (até 3 carros) Base — Horas & Km (4,00€/carro)</option>
+                        <option value="frota_comp">Empresas (até 3 carros) Completo — Tudo (6,00€/carro)</option>
                     </select>
                 </div>
                 <button onclick="register()" class="btn-dark w-full">Registar e Gerar ID</button>
             </div>
         </div>
+        <div class="card">
+            <div class="flex-between" style="margin-bottom:10px;">
+                <div><h3>Tabela de Preços & Planos TVDE</h3><p class="sub" style="margin-bottom:0;">Sem fidelização. Ativação imediata após pagamento.</p></div>
+                <span class="tag tag-em">Sem Fidelização</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Perfil / Plano</th>
+                            <th>O que inclui</th>
+                            <th>Mensal</th>
+                            <th>Trimestral</th>
+                            <th>Semestral</th>
+                            <th>Anual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Individual — Base</strong></td>
+                            <td style="font-size:12px;color:#cbd5e1;">Só Horas & Km (Lei TVDE)</td>
+5,00 €
+15,00 €
+25,00 €
+50,00 €
+Individual — Completo
+Tudo (Horas + Km + Ganhos + Despesas + PDF ACT)7,50 €21,00 €39,00 €70,00 €Empresas (até 3 carros) — Base
+Só Horas & Km (por carro)4,00 € /carro3,00 € /carro3,00 € /carro35,00 € /carroEmpresas (até 3 carros) — Completo
+Com tudo incluído (por carro)6,00 € /carro5,50 € /carro4,50 € /carro60,00 € /carro
+                    <tbody>
+                        <tr><td><strong>Individual — Base</strong></td><td>Só Horas & Km (Lei TVDE)</td><td style="color:var(--em);font-weight:700;">5,00 €</td><td>15,00 €</td><td>25,00 €</td><td>50,00 €</td></tr>
+                        <tr style="background:rgba(16,185,129,0.06);"><td><strong style="color:#34d399;">Individual — Completo</strong></td><td>Tudo (Horas + Km + Ganhos + Despesas + PDF ACT)</td><td style="color:var(--em);font-weight:700;">7,50 €</td><td>21,00 €</td><td>39,00 €</td><td>70,00 €</td></tr>
+                        <tr><td><strong>Empresas (até 3 carros) — Base</strong></td><td>Só Horas & Km (por carro)</td><td style="color:var(--sky);font-weight:700;">4,00 €</td><td>3,00 € /carro</td><td>3,00 € /carro</td><td>35,00 € /carro</td></tr>
+                        <tr style="background:rgba(56,189,248,0.06);"><td><strong style="color:#38bdf8;">Empresas (até 3 carros) — Completo</strong></td><td>Com tudo incluído (por carro)</td><td style="color:var(--sky);font-weight:700;">6,00 €</td><td>5,50 € /carro</td><td>4,50 € /carro</td><td>60,00 € /carro</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
+
     <section id="driverDashboard" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
         <div class="card flex-between">
             <div><div id="dashUserName" style="font-weight:700;"></div><div id="dashUserMeta" style="font-size:12px;color:var(--muted);"></div></div>
@@ -152,44 +193,70 @@
         </div>
     </section>
 </main>
+
 <div id="adminModal" class="modal-backdrop hidden">
     <div class="modal-box">
-        <div class="flex-between" style="margin-bottom:12px;"><h2>Administração</h2><button onclick="closeAdminModal()" class="btn-dark btn-sm">✕</button></div>
+        <div class="flex-between" style="margin-bottom:12px;"><h2>Painel de Administração</h2><button onclick="closeAdminModal()" class="btn-dark btn-sm">✕</button></div>
         <div id="adminPinBox" style="max-width:280px;margin:16px auto;text-align:center;">
             <div class="fg"><input id="adminPinInput" type="password" placeholder="PIN"></div>
             <button onclick="verifyAdminPin()" class="btn-em w-full">Entrar</button>
         </div>
         <div id="adminPanelContent" class="hidden">
-            <div class="grid-4" style="margin-bottom:12px;">
-                <div class="stat-card"><span>Total</span><p id="statTotalUsers">0</p></div>
-                <div class="stat-card"><span>Ativos</span><p id="statActiveUsers">0</p></div>
-                <div class="stat-card"><span>Pendentes</span><p id="statPendingUsers">0</p></div>
-                <div class="stat-card"><span>Receita</span><p id="statMonthlyRev">0€</p></div>
+            <div class="grid-4" style="margin-bottom:14px;">
+                <div class="stat-card"><span>Vendas / Clientes</span><p id="statTotalUsers">0</p></div>
+                <div class="stat-card"><span>Subscrições Ativas</span><p id="statActiveUsers" style="color:var(--em);">0</p></div>
+                <div class="stat-card"><span>A Expirar (7d)</span><p id="statPendingUsers" style="color:var(--amb);">0</p></div>
+                <div class="stat-card"><span>Total Faturado</span><p id="statMonthlyRev" style="color:var(--sky);">0,00 €</p></div>
             </div>
-            <div class="grid-4" style="gap:8px;margin-bottom:12px;">
-                <input id="genUserId" type="text" placeholder="#001">
-                <select id="genPlan"><option value="ind_base">Ind. Base</option><option value="ind_comp">Ind. Completo</option><option value="frota_base">Frota Base</option><option value="frota_comp">Frota Completo</option></select>
-                <select id="genDays"><option value="30">+30d</option><option value="90">+90d</option><option value="365">+365d</option></select>
-                <button onclick="generateRemoteCode()" class="btn-em">Gerar Código</button>
+            <div class="card" style="background:#0b1120;margin-bottom:14px;">
+                <h3 style="color:#34d399;margin-bottom:8px;">🔑 Gerar Código & Registar Cliente</h3>
+                <div class="grid-4" style="gap:8px;margin-bottom:8px;">
+                    <input id="genUserId" type="text" placeholder="ID (ex: #001) *">
+                    <input id="genClientName" type="text" placeholder="Nome / Frota (Opcional)">
+                    <input id="genClientContact" type="text" placeholder="Telemóvel / Notas">
+                    <input id="genAmountPaid" type="number" step="0.01" placeholder="Valor Pago (€)">
+                </div>
+                <div class="grid-4" style="gap:8px;">
+                    <select id="genPlan">
+                        <option value="ind_base">Individual Base</option>
+                        <option value="ind_comp">Individual Completo</option>
+                        <option value="frota_base">Empresas Base (até 3)</option>
+                        <option value="frota_comp">Empresas Completo (até 3)</option>
+                    </select>
+                    <select id="genDays">
+                        <option value="30">Mensal (+30 dias)</option>
+                        <option value="90">Trimestral (+90 dias)</option>
+                        <option value="180">Semestral (+180 dias)</option>
+                        <option value="365">Anual (+365 dias)</option>
+                    </select>
+                    <button onclick="generateRemoteCode()" class="btn-em">Gerar & Guardar</button>
+                    <button onclick="exportAdminBackup()" class="btn-dark">💾 Exportar Backup</button>
+                </div>
+                <div id="generatedCodeDisplay" class="code-box hidden"></div>
             </div>
-            <div id="generatedCodeDisplay" class="code-box hidden"></div>
-            <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>ID</th><th>Frota</th><th>Plano</th><th>Validade</th><th>Ações</th></tr></thead><tbody id="adminUsersTable"></tbody></table></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>ID / Cliente</th><th>Contacto</th><th>Plano</th><th>Validade</th><th>Valor</th><th>Ações</th></tr></thead>
+                    <tbody id="adminUsersTable"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
-<script>
-const ADMIN_PIN="admin1976",SECRET_SALT="RRTVDE2026",PLAN_PRICES={ind_base:{code:"IB",name:"Individual Base",monthly:4.99,full:false},ind_comp:{code:"IC",name:"Individual Completo",monthly:7.50,full:true},frota_base:{code:"FB",name:"Frotas Base",monthly:3.99,full:false},frota_comp:{code:"FC",name:"Frotas Completo",monthly:5.99,full:true}};
-let users=JSON.parse(localStorage.getItem("tvde_users")||"[]"),logs=JSON.parse(localStorage.getItem("tvde_logs")||"[]"),currentUser=JSON.parse(localStorage.getItem("tvde_session")||"null"),shiftInterval=null,shiftSeconds=0,shiftRunning=false;
 
-function saveStorage(){localStorage.setItem("tvde_users",JSON.stringify(users));localStorage.setItem("tvde_logs",JSON.stringify(logs));}
+<script>
+const ADMIN_PIN="admin1976",SECRET_SALT="RRTVDE2026",PLAN_PRICES={ind_base:{code:"IB",name:"Individual Base",full:false},ind_comp:{code:"IC",name:"Individual Completo",full:true},frota_base:{code:"FB",name:"Empresas Base",full:false},frota_comp:{code:"FC",name:"Empresas Completo",full:true}};
+let users=JSON.parse(localStorage.getItem("tvde_users")||"[]"),sales=JSON.parse(localStorage.getItem("tvde_sales")||"[]"),logs=JSON.parse(localStorage.getItem("tvde_logs")||"[]"),currentUser=JSON.parse(localStorage.getItem("tvde_session")||"null"),shiftInterval=null,shiftSeconds=0,shiftRunning=false;
+
+function saveStorage(){localStorage.setItem("tvde_users",JSON.stringify(users));localStorage.setItem("tvde_sales",JSON.stringify(sales));localStorage.setItem("tvde_logs",JSON.stringify(logs));}
 function computeHash(s){let h=0;for(let i=0;i!==s.length;i++){h=((h*31)+s.charCodeAt(i))|0;}return Math.abs(h).toString(36).toUpperCase().slice(0,5);}
 function showAlert(m,e){const b=document.getElementById("authAlert");b.textContent=m;b.className="alert "+(e?"alert-err":"alert-ok");b.classList.remove("hidden");}
 function isFuture(iso){return iso && (new Date(iso).getTime() - Date.now()) > 0;}
 
 function register(){
     const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim().toLowerCase(),pass=document.getElementById("regPass").value.trim(),license=document.getElementById("regLicense").value.trim(),plate=document.getElementById("regPlate").value.trim().toUpperCase(),fleet=document.getElementById("regFleet").value.trim(),plan=document.getElementById("regDesiredPlan").value;
-    if(!name||!email||!pass)return showAlert("Preencha Nome, Email e Palavra-passe.",true);
-    if(users.some(u=>u.email===email))return showAlert("Email já registado.",true);
+    if(!name||!email||!pass)return showAlert("Preencha Nome, Email/Telemóvel e Palavra-passe.",true);
+    if(users.some(u=>u.email===email))return showAlert("Conta já registada.",true);
     const id="#"+String(users.length+1).padStart(3,"0");
     users.push({id,name,email,pass,license,plate,fleet,plan,status:"pending",expiresAt:null});
     saveStorage();
@@ -198,108 +265,104 @@ function register(){
 
 function generateRemoteCode(){
     let id=document.getElementById("genUserId").value.trim().toUpperCase();
-    if(!id)return alert("Indique o ID (ex: #001).");
+    if(!id)return alert("Indique o ID do motorista (ex: #001).");
     if(!id.startsWith("#"))id="#"+id.padStart(3,"0");
-    const pk=document.getElementById("genPlan").value,days=parseInt(document.getElementById("genDays").value,10),pc=PLAN_PRICES[pk].code,nonce=Math.floor(100+Math.random()*900),sig=computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT),out=document.getElementById("generatedCodeDisplay");
-    out.textContent="TVDE-"+id.replace("#","")+"-"+pc+"-"+days+"-"+nonce+"-"+sig;
-    out.classList.remove("hidden");
+    const cname=document.getElementById("genClientName").value.trim()||"Cliente "+id;
+    const contact=document.getElementById("genClientContact").value.trim()||"-";
+ const paid=parseFloat(document.getElementById("genAmountPaid").value)||0;
+const pk=document.getElementById("genPlan").value,days=parseInt(document.getElementById("genDays").value,10),pc=PLAN_PRICES[pk].code,nonce=Math.floor(100+Math.random()*900),sig=computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT);
+const code="TVDE-"+id.replace("#","")+"-"+pc+"-"+days+"-"+nonce+"-"+sig;
+const out=document.getElementById("generatedCodeDisplay");
+out.textContent=code;out.classList.remove("hidden");
+const exp=new Date();exp.setDate(exp.getDate()+days);
+sales.unshift({id:Date.now(),userId:id,name:cname,contact,plan:pk,days,paid,code,expiresAt:exp.toISOString()});
+saveStorage();renderAdminPanel();
 }
-
 function redeemCode(){
-    const raw=document.getElementById("activationCodeInput").value.trim().toUpperCase(),p=raw.split("-");
-    if(p.length!==6||p[0]!=="TVDE")return showAlert("Código inválido.",true);
-    const id="#"+p[1],pc=p[2],days=parseInt(p[3],10),nonce=p[4],sig=p[5];
-    if(computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT)!==sig)return showAlert("Código incorreto.",true);
-    const used=JSON.parse(localStorage.getItem("tvde_used_codes")||"[]");
-    if(used.includes(raw))return showAlert("Código já usado.",true);
-    const idx=users.findIndex(u=>u.id===id);
-    if(idx===-1)return showAlert("ID "+id+" não encontrado neste dispositivo.",true);
-    const pk=Object.keys(PLAN_PRICES).find(k=>PLAN_PRICES[k].code===pc)||"ind_base";
-    const bd=isFuture(users[idx].expiresAt)?new Date(users[idx].expiresAt):new Date();
-    bd.setDate(bd.getDate()+days);
-    users[idx].plan=pk;users[idx].status="active";users[idx].expiresAt=bd.toISOString();
-    saveStorage();used.push(raw);localStorage.setItem("tvde_used_codes",JSON.stringify(used));
-    currentUser=users[idx];localStorage.setItem("tvde_session",JSON.stringify(currentUser));
-    renderDashboard();
+const raw=document.getElementById("activationCodeInput").value.trim().toUpperCase(),p=raw.split("-");
+if(p.length!==6||p[0]!=="TVDE")return showAlert("Código inválido.",true);
+const id="#"+p[1],pc=p[2],days=parseInt(p[3],10),nonce=p[4],sig=p[5];
+if(computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT)!==sig)return showAlert("Código incorreto.",true);
+const used=JSON.parse(localStorage.getItem("tvde_used_codes")||"[]");
+if(used.includes(raw))return showAlert("Código já usado.",true);
+const idx=users.findIndex(u=>u.id===id);
+if(idx===-1)return showAlert("ID "+id+" não encontrado neste dispositivo.",true);
+const pk=Object.keys(PLAN_PRICES).find(k=>PLAN_PRICES[k].code===pc)||"ind_base";
+const bd=isFuture(users[idx].expiresAt)?new Date(users[idx].expiresAt):new Date();
+bd.setDate(bd.getDate()+days);
+users[idx].plan=pk;users[idx].status="active";users[idx].expiresAt=bd.toISOString();
+saveStorage();used.push(raw);localStorage.setItem("tvde_used_codes",JSON.stringify(used));
+currentUser=users[idx];localStorage.setItem("tvde_session",JSON.stringify(currentUser));
+renderDashboard();
 }
-
 function login(){
-    const li=document.getElementById("loginEmail").value.trim(),pa=document.getElementById("loginPass").value.trim();
-    if(!li||!pa)return showAlert("Preencha Email/ID e Palavra-passe.",true);
-    const u=users.find(x=>(x.email.toLowerCase()===li.toLowerCase()||x.id.toUpperCase()===li.toUpperCase())&&x.pass===pa);
-    if(!u)return showAlert("Credenciais incorretas.",true);
-    if(u.status!=="active"||!isFuture(u.expiresAt))return showAlert("Conta pendente ou expirada ("+u.id+"). Insira um código de ativação.",true);
-    currentUser=u;localStorage.setItem("tvde_session",JSON.stringify(currentUser));renderDashboard();
+const li=document.getElementById("loginEmail").value.trim(),pa=document.getElementById("loginPass").value.trim();
+if(!li||!pa)return showAlert("Preencha Email/ID e Palavra-passe.",true);
+const u=users.find(x=>(x.email.toLowerCase()===li.toLowerCase()||x.id.toUpperCase()===li.toUpperCase())&&x.pass===pa);
+if(!u)return showAlert("Credenciais incorretas.",true);
+if(u.status!=="active"||!isFuture(u.expiresAt))return showAlert("Conta pendente ou expirada ("+u.id+"). Insira um código de ativação.",true);
+currentUser=u;localStorage.setItem("tvde_session",JSON.stringify(currentUser));renderDashboard();
 }
-
 function logout(){
-    if(shiftRunning){if(!confirm("Turno a decorrer. Sair sem gravar?"))return;clearInterval(shiftInterval);shiftRunning=false;shiftSeconds=0;}
-    currentUser=null;localStorage.removeItem("tvde_session");
-    document.getElementById("driverDashboard").classList.add("hidden");
-    document.getElementById("authSection").classList.remove("hidden");
-    document.getElementById("userHeaderBadge").classList.add("hidden");
-    document.getElementById("btnLogout").classList.add("hidden");
+if(shiftRunning){if(!confirm("Turno a decorrer. Sair sem gravar?"))return;clearInterval(shiftInterval);shiftRunning=false;shiftSeconds=0;}
+currentUser=null;localStorage.removeItem("tvde_session");
+document.getElementById("driverDashboard").classList.add("hidden");
+document.getElementById("authSection").classList.remove("hidden");
+document.getElementById("userHeaderBadge").classList.add("hidden");
+document.getElementById("btnLogout").classList.add("hidden");
 }
-
 function renderDashboard(){
-    if(!currentUser)return;
-    const f=users.find(u=>u.id===currentUser.id);if(f)currentUser=f;
-    if(currentUser.status!=="active"||!isFuture(currentUser.expiresAt)){logout();return showAlert("Subscrição expirada.",true);}
-    document.getElementById("authSection").classList.add("hidden");
-    document.getElementById("driverDashboard").classList.remove("hidden");
-    document.getElementById("btnLogout").classList.remove("hidden");
-    const b=document.getElementById("userHeaderBadge");b.textContent=currentUser.id+" • "+currentUser.name.split(" ")[0];b.classList.remove("hidden");
-    const pi=PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base;
-    document.getElementById("dashUserName").textContent=currentUser.name+" ("+currentUser.id+")";
-    document.getElementById("dashUserMeta").textContent="CMTVDE: "+(currentUser.license||"N/D")+" | Matrícula: "+(currentUser.plate||"N/D")+(currentUser.fleet?" | Frota: "+currentUser.fleet:"");
-    const pb=document.getElementById("dashPlanBadge");pb.textContent=pi.name;pb.className="tag "+(pi.full?"tag-purp":"tag-em");
-    document.getElementById("dashExpiry").textContent="Válido até: "+new Date(currentUser.expiresAt).toLocaleDateString("pt-PT");
-    document.getElementById("financeLockOverlay").classList.toggle("hidden",pi.full);
-    document.getElementById("btnExportPDF").disabled=!pi.full;
-    document.getElementById("kmDate").value=new Date().toISOString().split("T")[0];
-    renderLogsTable();
+if(!currentUser)return;
+const f=users.find(u=>u.id===currentUser.id);if(f)currentUser=f;
+if(currentUser.status!=="active"||!isFuture(currentUser.expiresAt)){logout();return showAlert("Subscrição expirada.",true);}
+document.getElementById("authSection").classList.add("hidden");
+document.getElementById("driverDashboard").classList.remove("hidden");
+document.getElementById("btnLogout").classList.remove("hidden");
+const b=document.getElementById("userHeaderBadge");b.textContent=currentUser.id+" • "+currentUser.name.split(" ")[0];b.classList.remove("hidden");
+const pi=PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base;
+document.getElementById("dashUserName").textContent=currentUser.name+" ("+currentUser.id+")";
+document.getElementById("dashUserMeta").textContent="CMTVDE: "+(currentUser.license||"N/D")+" | Matrícula: "+(currentUser.plate||"N/D")+(currentUser.fleet?" | Frota: "+currentUser.fleet:"");
+const pb=document.getElementById("dashPlanBadge");pb.textContent=pi.name;pb.className="tag "+(pi.full?"tag-purp":"tag-em");
+document.getElementById("dashExpiry").textContent="Válido até: "+new Date(currentUser.expiresAt).toLocaleDateString("pt-PT");
+document.getElementById("financeLockOverlay").classList.toggle("hidden",pi.full);
+document.getElementById("btnExportPDF").disabled=!pi.full;
+document.getElementById("kmDate").value=new Date().toISOString().split("T")[0];
+renderLogsTable();
 }
-
 function formatTime(s){return[Math.floor(s/3600),Math.floor((s%3600)/60),s%60].map(v=>String(v).padStart(2,"0")).join(":");}
-
 function startShift(){
-    if(shiftRunning)return;shiftRunning=true;
-    document.getElementById("shiftStatusText").textContent="Em Condução";document.getElementById("shiftStatusText").style.color="#34d399";
-    document.getElementById("btnStartShift").classList.add("hidden");document.getElementById("btnPauseShift").classList.remove("hidden");document.getElementById("btnStopShift").classList.remove("hidden");
-    shiftInterval=setInterval(()=>{shiftSeconds++;document.getElementById("timerDisplay").textContent=formatTime(shiftSeconds);if(shiftSeconds===16200)alert("AVISO LEI TVDE: 4h30 de condução! Faça pausa obrigatória.");if(shiftSeconds===36000)alert("LIMITE DIÁRIO TVDE: Atingiu 10h de condução!");},1000);
+if(shiftRunning)return;shiftRunning=true;
+document.getElementById("shiftStatusText").textContent="Em Condução";document.getElementById("shiftStatusText").style.color="#34d399";
+document.getElementById("btnStartShift").classList.add("hidden");document.getElementById("btnPauseShift").classList.remove("hidden");document.getElementById("btnStopShift").classList.remove("hidden");
+shiftInterval=setInterval(()=>{shiftSeconds++;document.getElementById("timerDisplay").textContent=formatTime(shiftSeconds);if(shiftSeconds===16200)alert("AVISO LEI TVDE: 4h30 de condução! Faça pausa obrigatória.");if(shiftSeconds===36000)alert("LIMITE DIÁRIO TVDE: Atingiu 10h de condução!");},1000);
 }
-
 function pauseShift(){
-    if(!shiftRunning)return;clearInterval(shiftInterval);shiftRunning=false;
-    document.getElementById("shiftStatusText").textContent="Em Pausa";document.getElementById("shiftStatusText").style.color="#fbbf24";
-    document.getElementById("btnStartShift").textContent="▶ Retomar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");
+if(!shiftRunning)return;clearInterval(shiftInterval);shiftRunning=false;
+document.getElementById("shiftStatusText").textContent="Em Pausa";document.getElementById("shiftStatusText").style.color="#fbbf24";
+document.getElementById("btnStartShift").textContent="▶ Retomar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");
 }
-
 function stopShift(){
-    clearInterval(shiftInterval);shiftRunning=false;
-    if(shiftSeconds!==0){logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Turno TVDE",detail:"Condução: "+formatTime(shiftSeconds),net:null});saveStorage();renderLogsTable();}
-    shiftSeconds=0;document.getElementById("timerDisplay").textContent="00:00:00";document.getElementById("shiftStatusText").textContent="Turno Parado";
-    document.getElementById("btnStartShift").textContent="▶ Iniciar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");document.getElementById("btnStopShift").classList.add("hidden");
+clearInterval(shiftInterval);shiftRunning=false;
+if(shiftSeconds!==0){logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Turno TVDE",detail:"Condução: "+formatTime(shiftSeconds),net:null});saveStorage();renderLogsTable();}
+shiftSeconds=0;document.getElementById("timerDisplay").textContent="00:00:00";document.getElementById("shiftStatusText").textContent="Turno Parado";
+document.getElementById("btnStartShift").textContent="▶ Iniciar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");document.getElementById("btnStopShift").classList.add("hidden");
 }
-
 function saveKmLog(){
-    const d=document.getElementById("kmDate").value,s=parseFloat(document.getElementById("kmStart").value),e=parseFloat(document.getElementById("kmEnd").value);
-    if(!d||isNaN(s)||isNaN(e)||0>(e-s))return alert("Verifique os Km.");
-    logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date(d).toLocaleDateString("pt-PT"),type:"Quilómetros",detail:s+" → "+e+" ("+(e-s).toFixed(1)+" km)",net:null});
-    saveStorage();renderLogsTable();document.getElementById("kmStart").value=e;document.getElementById("kmEnd").value="";alert("Km registados!");
+const d=document.getElementById("kmDate").value,s=parseFloat(document.getElementById("kmStart").value),e=parseFloat(document.getElementById("kmEnd").value);
+if(!d||isNaN(s)||isNaN(e)||0>(e-s))return alert("Verifique os Km.");
+logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date(d).toLocaleDateString("pt-PT"),type:"Quilómetros",detail:s+" → "+e+" ("+(e-s).toFixed(1)+" km)",net:null});
+saveStorage();renderLogsTable();document.getElementById("kmStart").value=e;document.getElementById("kmEnd").value="";alert("Km registados!");
 }
-
 function saveFinanceLog(){
-    if(!(PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base).full)return;
-    const u=parseFloat(document.getElementById("earnUber").value)||0,b=parseFloat(document.getElementById("earnBolt").value)||0,f=parseFloat(document.getElementById("expFuel").value)||0,o=parseFloat(document.getElementById("expOther").value)||0;
-    if(u===0&&b===0&&f===0&&o===0)return alert("Insira valores.");
-    const g=u+b,ex=f+o;
-    logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Faturação",detail:"Bruto: "+g.toFixed(2)+"€ | Desp: "+ex.toFixed(2)+"€",net:g-ex});
-    saveStorage();renderLogsTable();["earnUber","earnBolt","expFuel","expOther"].forEach(i=>document.getElementById(i).value="");alert("Faturação guardada!");
+if(!(PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base).full)return;
+const u=parseFloat(document.getElementById("earnUber").value)||0,b=parseFloat(document.getElementById("earnBolt").value)||0,f=parseFloat(document.getElementById("expFuel").value)||0,o=parseFloat(document.getElementById("expOther").value)||0;
+if(u===0&&b===0&&f===0&&o===0)return alert("Insira valores.");
+const g=u+b,ex=f+o;
+logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Faturação",detail:"Bruto: "+g.toFixed(2)+"€ | Desp: "+ex.toFixed(2)+"€",net:g-ex});
+saveStorage();renderLogsTable();["earnUber","earnBolt","expFuel","expOther"].forEach(i=>document.getElementById(i).value="");alert("Faturação guardada!");
 }
-
 function renderLogsTable(){
-    const tb=document.getElementById("logsTableBody"),ul=logs.filter(l=>l.userId===currentUser.id);
+const tb=document.getElementById("logsTableBody"),ul=logs.filter(l=>l.userId===currentUser.id);
 tb.innerHTML="";
 if(!ul.length){const r=tb.insertRow(),c=r.insertCell(0);c.colSpan=4;c.style.textAlign="center";c.style.color="var(--muted)";c.style.padding="16px";c.textContent="Sem registos.";return;}
 ul.forEach(l=>{
@@ -314,27 +377,33 @@ function openAdminModal(){document.getElementById("adminModal").classList.remove
 function closeAdminModal(){document.getElementById("adminModal").classList.add("hidden");}
 function verifyAdminPin(){if(document.getElementById("adminPinInput").value.trim()!==ADMIN_PIN)return alert("PIN incorreto.");document.getElementById("adminPinBox").classList.add("hidden");document.getElementById("adminPanelContent").classList.remove("hidden");renderAdminPanel();}
 function renderAdminPanel(){
-let ac=0,pe=0,rev=0;
-users.forEach(u=>{if(u.status==="active"&&isFuture(u.expiresAt)){ac++;rev+=(PLAN_PRICES[u.plan]?PLAN_PRICES[u.plan].monthly:0);}else pe++;});
-document.getElementById("statTotalUsers").textContent=users.length;document.getElementById("statActiveUsers").textContent=ac;document.getElementById("statPendingUsers").textContent=pe;document.getElementById("statMonthlyRev").textContent=rev.toFixed(2).replace(".",",")+" €";
+let ac=0,expSoon=0,rev=0;
+sales.forEach(s=>{
+rev+=(s.paid||0);
+const diff=new Date(s.expiresAt).getTime()-Date.now();
+if(diff>0){ac++;if(604800000>diff)expSoon++;}
+});
+document.getElementById("statTotalUsers").textContent=sales.length;
+document.getElementById("statActiveUsers").textContent=ac;
+document.getElementById("statPendingUsers").textContent=expSoon;
+document.getElementById("statMonthlyRev").textContent=rev.toFixed(2).replace(".",",")+" €";
 const tb=document.getElementById("adminUsersTable");tb.innerHTML="";
-if(!users.length){const r=tb.insertRow(),c=r.insertCell(0);c.colSpan=5;c.style.textAlign="center";c.style.color="var(--muted)";c.style.padding="14px";c.textContent="Sem contas locais.";return;}
-users.forEach((u,i)=>{
-const ok=u.status==="active"&&isFuture(u.expiresAt),pi=PLAN_PRICES[u.plan]||PLAN_PRICES.ind_base,r=tb.insertRow();
-const c0=r.insertCell(0),b0=document.createElement("strong");b0.textContent=u.id;c0.append(b0," — "+u.name);
-const c1=r.insertCell(1);c1.textContent=(u.fleet||"Individual")+" ("+(u.plate||"S/M")+")";
+if(!sales.length){const r=tb.insertRow(),c=r.insertCell(0);c.colSpan=6;c.style.textAlign="center";c.style.color="var(--muted)";c.style.padding="14px";c.textContent="Ainda não gerou códigos de clientes.";return;}
+sales.forEach((s,i)=>{
+const ok=isFuture(s.expiresAt),pi=PLAN_PRICES[s.plan]||PLAN_PRICES.ind_base,r=tb.insertRow();
+const c0=r.insertCell(0),b0=document.createElement("strong");b0.textContent=s.userId;c0.append(b0," — "+s.name);
+r.insertCell(1).textContent=s.contact;
 const c2=r.insertCell(2),sp2=document.createElement("span");sp2.className="tag "+(pi.full?"tag-purp":"tag-sky");sp2.textContent=pi.name;c2.appendChild(sp2);
-const c3=r.insertCell(3),sp3=document.createElement("span");sp3.className="tag "+(ok?"tag-em":"tag-amb");sp3.textContent=u.expiresAt?new Date(u.expiresAt).toLocaleDateString("pt-PT"):"Pendente";c3.appendChild(sp3);
-const c4=r.insertCell(4),b1=document.createElement("button");b1.className="btn-em btn-sm";b1.textContent="+30d";b1.onclick=()=>adminExtendUser(i,30);
-const b2=document.createElement("button");b2.className="btn-dark btn-sm";b2.textContent="Plano";b2.onclick=()=>adminTogglePlan(i);
-const b3=document.createElement("button");b3.className="btn-rose btn-sm";b3.textContent="X";b3.onclick=()=>adminDeleteUser(i);
-c4.append(b1," ",b2," ",b3);
+const c3=r.insertCell(3),sp3=document.createElement("span");sp3.className="tag "+(ok?"tag-em":"tag-rose");sp3.textContent=new Date(s.expiresAt).toLocaleDateString("pt-PT");c3.appendChild(sp3);
+r.insertCell(4).textContent=(s.paid||0).toFixed(2)+" €";
+const c5=r.insertCell(5),b1=document.createElement("button");b1.className="btn-sky btn-sm";b1.textContent="Código";b1.onclick=()=>alert("Código gerado: "+s.code);
+const b2=document.createElement("button");b2.className="btn-rose btn-sm";b2.textContent="X";b2.onclick=()=>{if(confirm("Apagar registo?")){sales.splice(i,1);saveStorage();renderAdminPanel();}};
+c5.append(b1," ",b2);
 });
 }
-function adminExtendUser(i,d){const b=isFuture(users[i].expiresAt)?new Date(users[i].expiresAt):new Date();b.setDate(b.getDate()+d);users[i].status="active";users[i].expiresAt=b.toISOString();saveStorage();renderAdminPanel();}
-function adminTogglePlan(i){const k=Object.keys(PLAN_PRICES);users[i].plan=k[(k.indexOf(users[i].plan)+1)%k.length];saveStorage();renderAdminPanel();}
-function adminDeleteUser(i){if(confirm("Apagar "+users[i].id+"?")){users.splice(i,1);saveStorage();renderAdminPanel();}}
+function exportAdminBackup(){
+const blob=new Blob([JSON.stringify({sales,users},null,2)],{type:"application/json"});
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rotas-tvde-backup.json";a.click();
+}
 if(currentUser)renderDashboard();
-    </script>
-</body>
-</html>
+    
