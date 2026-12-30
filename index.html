@@ -417,7 +417,5 @@ function exportAdminBackup(){
 </script>
 </body>
 </html>    
-const blob=new Blob(new Array(JSON.stringify({sales,users},null,2)),{type:"application/json"});
-const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rotas-tvde-backup.json";a.click();
-}
-if(currentUser)renderDashboard();
+
+
