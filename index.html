@@ -172,7 +172,7 @@ async function login() {
 
     const { data, error } = await db.from("motoristas").select("*").or("email.eq." + uIn.toLowerCase() + ",id.eq." + uIn.toUpperCase()).eq("pass", pIn).limit(1);
     if (error || !data || !data.length) return showMsg("Credenciais incorretas.", true);
-    const u = data[0];
+    const u = data.at(0);
     if (!isValid(u)) return showMsg("Conta pendente, suspensa ou expirada (" + u.id + "). Contacte o administrador.", true);
 
     currentUser = u;
@@ -202,7 +202,7 @@ async function openApp() {
     document.getElementById("btnOut").classList.remove("hidden");
 
     const hb = document.getElementById("hdrBadge");
-    hb.textContent = currentUser.id + " • " + currentUser.name.split(" ")[0];
+    hb.textContent = currentUser.id + " • " + currentUser.name.split(" ").at(0);
     hb.classList.remove("hidden");
 
     const isFull = currentUser.plan && currentUser.plan.includes("comp");
@@ -214,18 +214,18 @@ async function openApp() {
     document.getElementById("dExp").textContent = "Válido até: " + currentUser.valid_until;
     document.getElementById("finLock").classList.toggle("hidden", isFull);
     document.getElementById("bPdf").disabled = !isFull;
-    document.getElementById("kDate").value = new Date().toISOString().split("T")[0];
+    document.getElementById("kDate").value = new Date().toISOString().split("T").at(0);
     loadLogs();
 }
 
-function fmt(s) { return [Math.floor(s/3600), Math.floor((s%3600)/60), s%60].map(v => String(v).padStart(2, "0")).join(":"); }
+function fmt(s) { return new Array(Math.floor(s/3600), Math.floor((s%3600)/60), s%60).map(v => String(v).padStart(2, "0")).join(":"); }
 function startShift() { if (shiftRun) return; shiftRun = true; document.getElementById("sStat").textContent = "Em Condução"; document.getElementById("bStart").classList.add("hidden"); document.getElementById("bPause").classList.remove("hidden"); document.getElementById("bStop").classList.remove("hidden"); shiftInt = setInterval(() => { shiftSec++; document.getElementById("tDisp").textContent = fmt(shiftSec); if (shiftSec === 16200) alert("Aviso TVDE: 4h30 de condução! Faça pausa."); if (shiftSec === 36000) alert("Limite TVDE: 10h diárias atingidas!"); }, 1000); }
 function pauseShift() { if (!shiftRun) return; clearInterval(shiftInt); shiftRun = false; document.getElementById("sStat").textContent = "Em Pausa"; document.getElementById("bStart").textContent = "▶ Retomar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); }
-async function stopShift() { clearInterval(shiftInt); shiftRun = false; if (shiftSec > 0) { await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Condução: " + fmt(shiftSec), net: null }]); loadLogs(); } shiftSec = 0; document.getElementById("tDisp").textContent = "00:00:00"; document.getElementById("sStat").textContent = "Parado"; document.getElementById("bStart").textContent = "▶ Iniciar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); document.getElementById("bStop").classList.add("hidden"); }
+async function stopShift() { clearInterval(shiftInt); shiftRun = false; if (shiftSec !== 0) { await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Condução: " + fmt(shiftSec), net: null }]); loadLogs(); } shiftSec = 0; document.getElementById("tDisp").textContent = "00:00:00"; document.getElementById("sStat").textContent = "Parado"; document.getElementById("bStart").textContent = "▶ Iniciar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); document.getElementById("bStop").classList.add("hidden"); }
 
 async function saveKm() {
     const d = document.getElementById("kDate").value, s = parseFloat(document.getElementById("kStart").value), e = parseFloat(document.getElementById("kEnd").value);
-    if (!d || isNaN(s) || isNaN(e) || e < s) return alert("Verifique os Km.");
+    if (!d || isNaN(s) || isNaN(e) || 0 > (e - s)) return alert("Verifique os Km.");
     await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date(d).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: s + " → " + e + " (" + (e - s).toFixed(1) + " km)", net: null }]);
     document.getElementById("kStart").value = e; document.getElementById("kEnd").value = ""; loadLogs(); alert("Km guardados!");
 }
@@ -235,12 +235,12 @@ async function saveFin() {
     if (u === 0 && b === 0 && f === 0 && o === 0) return alert("Insira valores.");
     const g = u + b, x = f + o;
     await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + g.toFixed(2) + "€ | Desp: " + x.toFixed(2) + "€", net: g - x }]);
-    ["eUber","eBolt","xFuel","xOther"].forEach(i => document.getElementById(i).value = ""); loadLogs(); alert("Faturação guardada!");
+    document.getElementById("eUber").value = ""; document.getElementById("eBolt").value = ""; document.getElementById("xFuel").value = ""; document.getElementById("xOther").value = ""; loadLogs(); alert("Faturação guardada!");
 }
 
 async function loadLogs() {
     const { data } = await db.from("registos").select("*").eq("user_id", currentUser.id).order("id", { ascending: false });
-    renderTable("lBody", data || []);
+    renderTable("lBody", data || new Array());
 }
 
 function renderTable(elId, rows) {
@@ -275,7 +275,7 @@ function checkAdmin() {
 async function loadAdminDrivers() {
     const { data, error } = await db.from("motoristas").select("*").order("created_at", { ascending: false });
     if (error) return alert("Erro Supabase: " + error.message);
-    const list = data || [];
+    const list = data || new Array();
     let act = 0, exp = 0, rev = 0;
     list.forEach(d => { if (isValid(d)) { act++; rev += Number(d.price || 0); } else exp++; });
     document.getElementById("stTot").textContent = list.length;
@@ -285,10 +285,10 @@ async function loadAdminDrivers() {
 
     const tb = document.getElementById("admBody"); tb.innerHTML = "";
     list.forEach(d => {
-        const ok = isValid(d), r = tb.insertRow();
+        const r = tb.insertRow();
         r.insertCell(0).textContent = d.id + " — " + (d.name || "-");
-        r.insertCell(1).textContent = (d.email || "-") + " | " + (d.plate || "-");
-        r.insertCell(2).textContent = d.plan || "Base";
+r.insertCell(1).textContent = (d.email || "-") + " | " + (d.plate || "-");
+r.insertCell(2).textContent = d.plan || "Base";
 r.insertCell(3).textContent = d.suspended ? "Suspenso" : (d.valid_until || "Pendente");
 const c4 = r.insertCell(4);
 const b30 = document.createElement("button"); b30.className = "b-em b-sm"; b30.textContent = "+30d"; b30.onclick = () => extendDriver(d.id, 30);
@@ -300,7 +300,7 @@ c4.append(b30, " ", b180, " ", bPdf, " ", bSus);
 }
 async function extendDriver(id, days) {
 const dt = new Date(); dt.setDate(dt.getDate() + days);
-const valid_until = dt.toISOString().split("T")[0];
+const valid_until = dt.toISOString().split("T").at(0);
 await db.from("motoristas").update({ valid_until, suspended: false }).eq("id", id);
 alert("Motorista " + id + " ativado até " + valid_until);
 loadAdminDrivers();
@@ -313,7 +313,7 @@ async function viewDriverLogs(id, name) {
 const { data } = await db.from("registos").select("*").eq("user_id", id).order("id", { ascending: false });
 document.getElementById("admLogsTitle").textContent = "Registos ACT — " + name + " (" + id + ")";
 document.getElementById("admLogsCard").classList.remove("hidden");
-renderTable("admLogsBody", data || []);
+renderTable("admLogsBody", data || new Array());
 }
 function printDriverPdf() {
 document.getElementById("adminSec").classList.remove("no-print");
