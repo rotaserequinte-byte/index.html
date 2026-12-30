@@ -305,55 +305,105 @@ function checkAdmin() {
     document.getElementById("admMain").classList.remove("hidden");
     loadAdminDrivers();
 }
+async function updateProfile() {
+    const lic = document.getElementById("uLic").value.trim();
+    const plate = document.getElementById("uPlate").value.trim().toUpperCase();
+    const pass = document.getElementById("uPass").value.trim();
+    const upd = {};
+    if (lic) upd.license = lic;
+    if (plate) upd.plate = plate;
+    if (pass) upd.pass = pass;
+    if (!Object.keys(upd).length) return alert("Preencha pelo menos um campo para alterar.");
+    try {
+        await sbApi("motoristas?id=eq." + encodeURIComponent(currentUser.id), "PATCH", upd);
+        Object.assign(currentUser, upd);
+        localStorage.setItem("tvde_user", JSON.stringify(currentUser));
+        document.getElementById("uPass").value = "";
+        alert("Dados atualizados com sucesso!");
+        openApp();
+    } catch (e) {
+        alert("Erro ao atualizar: " + e.message);
+    }
+}
 
 async function loadAdminDrivers() {
     try {
-const list = await sbApi("motoristas?order=created_at.desc", "GET") || new Array();
-let act = 0, exp = 0, rev = 0;
-list.forEach(d => { if (isValid(d)) { act++; rev += Number(d.price || 0); } else exp++; });
-document.getElementById("stTot").textContent = list.length;
-document.getElementById("stAct").textContent = act;
-document.getElementById("stExp").textContent = exp;
-document.getElementById("stRev").textContent = rev.toFixed(2) + " €";
-const tb = document.getElementById("admBody"); tb.innerHTML = "";
-list.forEach(d => {
-const r = tb.insertRow();
-r.insertCell(0).textContent = d.id + " — " + (d.name || "-");
-r.insertCell(1).textContent = (d.email || "-") + " | " + (d.plate || "-");
-r.insertCell(2).textContent = d.plan || "Base";
-r.insertCell(3).textContent = d.suspended ? "Suspenso" : (d.valid_until || "Pendente");
-const c4 = r.insertCell(4);
-const b30 = document.createElement("button"); b30.className = "b-em b-sm"; b30.textContent = "+30d"; b30.onclick = () => extendDriver(d.id, 30);
-const b180 = document.createElement("button"); b180.className = "b-sky b-sm"; b180.textContent = "+180d"; b180.onclick = () => extendDriver(d.id, 180);
-const bPdf = document.createElement("button"); bPdf.className = "b-purp b-sm"; bPdf.textContent = "PDF"; bPdf.onclick = () => viewDriverLogs(d.id, d.name);
-const bSus = document.createElement("button"); bSus.className = "b-rose b-sm"; bSus.textContent = d.suspended ? "Reativar" : "Bloquear"; bSus.onclick = () => toggleSuspend(d.id, !d.suspended);
-c4.append(b30, " ", b180, " ", bPdf, " ", bSus);
-});
-} catch (e) {
-alert("Erro ao carregar motoristas: " + e.message);
+        const list = await sbApi("motoristas?order=created_at.desc", "GET") || new Array();
+        let act = 0, exp = 0, rev = 0;
+        list.forEach(d => { if (isValid(d)) { act++; rev += Number(d.price || 0); } else exp++; });
+        document.getElementById("stTot").textContent = list.length;
+        document.getElementById("stAct").textContent = act;
+        document.getElementById("stExp").textContent = exp;
+        document.getElementById("stRev").textContent = rev.toFixed(2) + " €";
+        const tb = document.getElementById("admBody"); tb.innerHTML = "";
+        list.forEach(d => {
+            const r = tb.insertRow();
+            r.insertCell(0).textContent = d.id + " — " + (d.name || "-");
+            r.insertCell(1).textContent = (d.email || "-") + " | " + (d.plate || "-");
+            r.insertCell(2).textContent = d.plan || "Base";
+            r.insertCell(3).textContent = d.suspended ? "Suspenso" : (d.valid_until || "Pendente");
+            const c4 = r.insertCell(4);
+            const b30 = document.createElement("button"); b30.className = "b-em b-sm"; b30.textContent = "+30d"; b30.onclick = () => extendDriver(d.id, 30);
+            const b180 = document.createElement("button"); b180.className = "b-sky b-sm"; b180.textContent = "+180d"; b180.onclick = () => extendDriver(d.id, 180);
+            const bPdf = document.createElement("button"); bPdf.className = "b-purp b-sm"; bPdf.textContent = "PDF"; bPdf.onclick = () => viewDriverLogs(d.id, d.name);
+            const bSus = document.createElement("button"); bSus.className = "b-amb b-sm"; bSus.textContent = d.suspended ? "Reativar" : "Bloquear"; bSus.onclick = () => toggleSuspend(d.id, !d.suspended);
+            const bDel = document.createElement("button"); bDel.className = "b-rose b-sm"; bDel.textContent = "🗑️"; bDel.onclick = () => deleteDriver(d.id, d.name);
+            c4.append(b30, " ", b180, " ", bPdf, " ", bSus, " ", bDel);
+        });
+    } catch (e) {
+        alert("Erro ao carregar motoristas: " + e.message);
+    }
 }
+
+async function deleteDriver(id, name) {
+    if (!confirm("Tem a certeza que quer apagar o motorista " + name + " (" + id + ") e todos os seus registos?")) return;
+    await sbApi("registos?user_id=eq." + encodeURIComponent(id), "DELETE");
+    await sbApi("motoristas?id=eq." + encodeURIComponent(id), "DELETE");
+    alert("Motorista apagado.");
+    loadAdminDrivers();
 }
+
 async function extendDriver(id, days) {
-const dt = new Date(); dt.setDate(dt.getDate() + days);
-const valid_until = dt.toISOString().split("T").at(0);
-await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { valid_until, suspended: false });
-alert("Motorista " + id + " ativado até " + valid_until);
-loadAdminDrivers();
+    const dt = new Date(); dt.setDate(dt.getDate() + days);
+    const valid_until = dt.toISOString().split("T").at(0);
+    await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { valid_until, suspended: false });
+    alert("Motorista " + id + " ativado até " + valid_until);
+    loadAdminDrivers();
 }
+
 async function toggleSuspend(id, state) {
-await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { suspended: state });
-loadAdminDrivers();
+    await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { suspended: state });
+    loadAdminDrivers();
 }
+
 async function viewDriverLogs(id, name) {
-const data = await sbApi("registos?user_id=eq." + encodeURIComponent(id) + "&order=id.desc", "GET");
-document.getElementById("admLogsTitle").textContent = "Registos ACT — " + name + " (" + id + ")";
-document.getElementById("admLogsCard").classList.remove("hidden");
-renderTable("admLogsBody", data || new Array());
+    const data = await sbApi("registos?user_id=eq." + encodeURIComponent(id) + "&order=id.desc", "GET") || new Array();
+    document.getElementById("admLogsTitle").textContent = "Registos ACT — " + name + " (" + id + ")";
+    document.getElementById("admLogsCard").classList.remove("hidden");
+    const tb = document.getElementById("admLogsBody"); tb.innerHTML = "";
+    if (!data.length) { const r = tb.insertRow(), c = r.insertCell(0); c.colSpan = 4; c.style.textAlign = "center"; c.textContent = "Sem registos."; return; }
+    data.forEach(l => {
+        const r = tb.insertRow();
+        r.insertCell(0).textContent = l.date_str;
+        r.insertCell(1).textContent = l.type;
+        r.insertCell(2).textContent = l.detail;
+        const c3 = r.insertCell(3);
+        c3.textContent = (l.net !== null ? Number(l.net).toFixed(2) + " € " : "— ");
+        const bDelLog = document.createElement("button"); bDelLog.className = "b-rose b-sm no-print"; bDelLog.textContent = "🗑️";
+        bDelLog.onclick = async () => {
+            if (!confirm("Apagar este registo?")) return;
+            await sbApi("registos?id=eq." + l.id, "DELETE");
+            viewDriverLogs(id, name);
+        };
+        c3.appendChild(bDelLog);
+    });
 }
+
 function printDriverPdf() {
-document.getElementById("adminSec").classList.remove("no-print");
-window.print();
+    document.getElementById("adminSec").classList.remove("no-print");
+    window.print();
 }
+
 if (window.location.search.includes("admin")) { openAdmin(); }
 else if (currentUser) { openApp(); }
 </script>
