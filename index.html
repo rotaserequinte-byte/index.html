@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Rotas & Requinte PRO — TVDE</title>
-<link rel="manifest" href="manifest.json">
-<script src="https://jsdelivr.net"></script>
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--border:rgba(255,255,255,.1);--in:#0b1120;--inb:#334155;--tx:#f8fafc;--mu:#94a3b8;--em:#10b981;--sky:#38bdf8;--amb:#f59e0b;--rose:#f43f5e;--purp:#9333ea}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -54,7 +52,6 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 .stat span{font-size:11px;color:var(--mu)}.stat p{font-size:18px;font-weight:800;margin-top:2px}
 @media print{header,#authSec,#adminSec,.no-print{display:none!important}body{background:#fff;color:#000}.card{border:1px solid #ccc;background:#fff;color:#000}th,td{color:#000;border-bottom:1px solid #ccc}}
 </style>
-<script src="https://jsdelivr.net"></script>    
 </head>
 <body>
 <header>
@@ -133,21 +130,26 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 const SB_URL = "https://" + "jwrintlslwbhdcdavyaz.supabase.co";
 const SB_KEY = "sb_publishable_YWptVJiFnjdMx2zfS5L4OQ_KxJdWjYK";
 const ADMIN_PIN = "admin1976";
-let db = null;
+
 let currentUser = JSON.parse(localStorage.getItem("tvde_user") || "null");
 let shiftInt = null, shiftSec = 0, shiftRun = false;
 
-const sc = document.createElement("script");
-sc.src = "https://unpkg." + "com/@supabase/supabase-js@2";
-sc.onload = function() {
-    db = window.supabase.createClient(SB_URL, SB_KEY);
-    if (window.location.search.includes("admin")) openAdmin();
-    else if (currentUser) openApp();
-};
-sc.onerror = function() {
-    alert("Erro ao ligar à base de dados. Verifique a ligação à internet e recarregue a página.");
-};
-document.head.appendChild(sc);
+async function sbApi(path, method, body) {
+    const res = await fetch(SB_URL + "/rest/v1/" + path, {
+        method: method || "GET",
+        headers: {
+            "apikey": SB_KEY,
+            "Authorization": "Bearer " + SB_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=representation"
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new Error((data && data.message) || "Erro na base de dados");
+    return data;
+}
 
 function showMsg(m, err) {
     const el = document.getElementById("aMsg");
@@ -161,7 +163,6 @@ function isValid(d) {
 }
 
 async function register() {
-    if (!db) return showMsg("A ligar à base de dados, tente novamente em 2 segundos...", true);
     const name = document.getElementById("rName").value.trim();
     const email = document.getElementById("rEmail").value.trim().toLowerCase();
     const pass = document.getElementById("rPass").value.trim();
@@ -172,25 +173,32 @@ async function register() {
 
     if (!name || !email || !pass) return showMsg("Preencha Nome, Email e Senha.", true);
     const id = "M" + Date.now().toString().slice(-5);
-    const { error } = await db.from("motoristas").insert([{ id, name, email, pass, license, plate, fleet, plan, price: parseFloat(priceStr), suspended: false }]);
-    if (error) return showMsg("Erro ao registar: " + error.message, true);
-    showMsg("Conta criada! ID: " + id + ". Aguarde ativação pelo administrador.", false);
+    try {
+        await sbApi("motoristas", "POST", [{ id, name, email, pass, license, plate, fleet, plan, price: parseFloat(priceStr), suspended: false }]);
+        showMsg("Conta criada! ID: " + id + ". Aguarde ativação pelo administrador.", false);
+    } catch (e) {
+        showMsg("Erro ao registar: " + e.message, true);
+    }
 }
 
 async function login() {
-    if (!db) return showMsg("A ligar à base de dados, tente novamente em 2 segundos...", true);
     const uIn = document.getElementById("lUser").value.trim();
     const pIn = document.getElementById("lPass").value.trim();
     if (!uIn || !pIn) return showMsg("Preencha Email/ID e Senha.", true);
 
-    const { data, error } = await db.from("motoristas").select("*").or("email.eq." + uIn.toLowerCase() + ",id.eq." + uIn.toUpperCase()).eq("pass", pIn).limit(1);
-    if (error || !data || !data.length) return showMsg("Credenciais incorretas.", true);
-    const u = data.at(0);
-    if (!isValid(u)) return showMsg("Conta pendente, suspensa ou expirada (" + u.id + "). Contacte o administrador.", true);
+    try {
+        const q = "motoristas?or=(email.eq." + encodeURIComponent(uIn.toLowerCase()) + ",id.eq." + encodeURIComponent(uIn.toUpperCase()) + ")&pass=eq." + encodeURIComponent(pIn);
+        const data = await sbApi(q, "GET");
+        if (!data || !data.length) return showMsg("Credenciais incorretas.", true);
+        const u = data.at(0);
+        if (!isValid(u)) return showMsg("Conta pendente, suspensa ou expirada (" + u.id + "). Contacte o administrador.", true);
 
-    currentUser = u;
-    localStorage.setItem("tvde_user", JSON.stringify(u));
-    openApp();
+        currentUser = u;
+        localStorage.setItem("tvde_user", JSON.stringify(u));
+        openApp();
+    } catch (e) {
+        showMsg("Erro: " + e.message, true);
+    }
 }
 
 function logout() {
@@ -204,9 +212,12 @@ function logout() {
 }
 
 async function openApp() {
-    if (!currentUser || !db) return;
-    const { data } = await db.from("motoristas").select("*").eq("id", currentUser.id).single();
-    if (data) currentUser = data;
+    if (!currentUser) return;
+    try {
+        const data = await sbApi("motoristas?id=eq." + encodeURIComponent(currentUser.id), "GET");
+        if (data && data.length) currentUser = data.at(0);
+    } catch (e) {}
+
     if (!isValid(currentUser)) { logout(); return showMsg("Subscrição expirada ou suspensa.", true); }
 
     document.getElementById("authSec").classList.add("hidden");
@@ -234,28 +245,25 @@ async function openApp() {
 function fmt(s) { return new Array(Math.floor(s/3600), Math.floor((s%3600)/60), s%60).map(v => String(v).padStart(2, "0")).join(":"); }
 function startShift() { if (shiftRun) return; shiftRun = true; document.getElementById("sStat").textContent = "Em Condução"; document.getElementById("bStart").classList.add("hidden"); document.getElementById("bPause").classList.remove("hidden"); document.getElementById("bStop").classList.remove("hidden"); shiftInt = setInterval(() => { shiftSec++; document.getElementById("tDisp").textContent = fmt(shiftSec); if (shiftSec === 16200) alert("Aviso TVDE: 4h30 de condução! Faça pausa."); if (shiftSec === 36000) alert("Limite TVDE: 10h diárias atingidas!"); }, 1000); }
 function pauseShift() { if (!shiftRun) return; clearInterval(shiftInt); shiftRun = false; document.getElementById("sStat").textContent = "Em Pausa"; document.getElementById("bStart").textContent = "▶ Retomar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); }
-async function stopShift() { clearInterval(shiftInt); shiftRun = false; if (shiftSec !== 0 && db) { await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Condução: " + fmt(shiftSec), net: null }]); loadLogs(); } shiftSec = 0; document.getElementById("tDisp").textContent = "00:00:00"; document.getElementById("sStat").textContent = "Parado"; document.getElementById("bStart").textContent = "▶ Iniciar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); document.getElementById("bStop").classList.add("hidden"); }
+async function stopShift() { clearInterval(shiftInt); shiftRun = false; if (shiftSec !== 0) { await sbApi("registos", "POST", [{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Condução: " + fmt(shiftSec), net: null }]); loadLogs(); } shiftSec = 0; document.getElementById("tDisp").textContent = "00:00:00"; document.getElementById("sStat").textContent = "Parado"; document.getElementById("bStart").textContent = "▶ Iniciar"; document.getElementById("bStart").classList.remove("hidden"); document.getElementById("bPause").classList.add("hidden"); document.getElementById("bStop").classList.add("hidden"); }
 
 async function saveKm() {
-    if (!db) return;
     const d = document.getElementById("kDate").value, s = parseFloat(document.getElementById("kStart").value), e = parseFloat(document.getElementById("kEnd").value);
     if (!d || isNaN(s) || isNaN(e) || 0 > (e - s)) return alert("Verifique os Km.");
-    await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date(d).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: s + " → " + e + " (" + (e - s).toFixed(1) + " km)", net: null }]);
+    await sbApi("registos", "POST", [{ user_id: currentUser.id, date_str: new Date(d).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: s + " → " + e + " (" + (e - s).toFixed(1) + " km)", net: null }]);
     document.getElementById("kStart").value = e; document.getElementById("kEnd").value = ""; loadLogs(); alert("Km guardados!");
 }
 
 async function saveFin() {
-    if (!db) return;
     const u = parseFloat(document.getElementById("eUber").value) || 0, b = parseFloat(document.getElementById("eBolt").value) || 0, f = parseFloat(document.getElementById("xFuel").value) || 0, o = parseFloat(document.getElementById("xOther").value) || 0;
     if (u === 0 && b === 0 && f === 0 && o === 0) return alert("Insira valores.");
     const g = u + b, x = f + o;
-    await db.from("registos").insert([{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + g.toFixed(2) + "€ | Desp: " + x.toFixed(2) + "€", net: g - x }]);
+    await sbApi("registos", "POST", [{ user_id: currentUser.id, date_str: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + g.toFixed(2) + "€ | Desp: " + x.toFixed(2) + "€", net: g - x }]);
     document.getElementById("eUber").value = ""; document.getElementById("eBolt").value = ""; document.getElementById("xFuel").value = ""; document.getElementById("xOther").value = ""; loadLogs(); alert("Faturação guardada!");
 }
 
 async function loadLogs() {
-    if (!db) return;
-    const { data } = await db.from("registos").select("*").eq("user_id", currentUser.id).order("id", { ascending: false });
+    const data = await sbApi("registos?user_id=eq." + encodeURIComponent(currentUser.id) + "&order=id.desc", "GET");
     renderTable("lBody", data || new Array());
 }
 
@@ -289,10 +297,8 @@ function checkAdmin() {
 }
 
 async function loadAdminDrivers() {
-    if (!db) return alert("Base de dados ainda a ligar. Tente dentro de 2 segundos.");
-const { data, error } = await db.from("motoristas").select("*").order("created_at", { ascending: false });
-if (error) return alert("Erro Supabase: " + error.message);
-const list = data || new Array();
+    try {
+const list = await sbApi("motoristas?order=created_at.desc", "GET") || new Array();
 let act = 0, exp = 0, rev = 0;
 list.forEach(d => { if (isValid(d)) { act++; rev += Number(d.price || 0); } else exp++; });
 document.getElementById("stTot").textContent = list.length;
@@ -313,20 +319,23 @@ const bPdf = document.createElement("button"); bPdf.className = "b-purp b-sm"; b
 const bSus = document.createElement("button"); bSus.className = "b-rose b-sm"; bSus.textContent = d.suspended ? "Reativar" : "Bloquear"; bSus.onclick = () => toggleSuspend(d.id, !d.suspended);
 c4.append(b30, " ", b180, " ", bPdf, " ", bSus);
 });
+} catch (e) {
+alert("Erro ao carregar motoristas: " + e.message);
+}
 }
 async function extendDriver(id, days) {
 const dt = new Date(); dt.setDate(dt.getDate() + days);
 const valid_until = dt.toISOString().split("T").at(0);
-await db.from("motoristas").update({ valid_until, suspended: false }).eq("id", id);
+await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { valid_until, suspended: false });
 alert("Motorista " + id + " ativado até " + valid_until);
 loadAdminDrivers();
 }
 async function toggleSuspend(id, state) {
-await db.from("motoristas").update({ suspended: state }).eq("id", id);
+await sbApi("motoristas?id=eq." + encodeURIComponent(id), "PATCH", { suspended: state });
 loadAdminDrivers();
 }
 async function viewDriverLogs(id, name) {
-const { data } = await db.from("registos").select("*").eq("user_id", id).order("id", { ascending: false });
+const data = await sbApi("registos?user_id=eq." + encodeURIComponent(id) + "&order=id.desc", "GET");
 document.getElementById("admLogsTitle").textContent = "Registos ACT — " + name + " (" + id + ")";
 document.getElementById("admLogsCard").classList.remove("hidden");
 renderTable("admLogsBody", data || new Array());
@@ -335,7 +344,8 @@ function printDriverPdf() {
 document.getElementById("adminSec").classList.remove("no-print");
 window.print();
 }
- </script>
-</body>
-</html>
-  
+if (window.location.search.includes("admin")) { openAdmin(); }
+else if (currentUser) { openApp(); }
+`</script>`
+`</body>`
+`</html>`
