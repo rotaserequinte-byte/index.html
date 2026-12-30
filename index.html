@@ -66,34 +66,7 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 <section id="authSec">
 <div class="g2" style="margin-bottom:16px">
 <div class="card">
-<h2>Entrar na Conta</h2>
-<div class="fg"><label>Email ou ID</label><input id="lUser" type="text"></div>
-<div class="fg"><label>Senha</label><input id="lPass" type="password"></div>
-<button onclick="login()" class="b-em w-full">Entrar</button>
-<div id="aMsg" class="alert hidden"></div>
-</div>
-<div class="card">
-<h2>Criar Conta</h2>
-<div class="g2" style="gap:8px;margin-bottom:10px">
-<input id="rName" placeholder="Nome *">
-<input id="rEmail" placeholder="Email *">
-<input id="rPass" type="password" placeholder="Senha *">
-<input id="rLic" placeholder="CMTVDE">
-<input id="rPlate" placeholder="Matrícula">
-<input id="rFleet" placeholder="Empresa/Frota">
-</div>
 <div class="fg"><select id="rPlan">
-<option value="ind_base|5">Individual Base (5,00€/mês)</option>
-<option value="ind_comp|7.5">Individual Completo (7,50€/mês)</option>
-<option value="frota_base|4">Empresas até 3 Base (4,00€/carro)</option>
-<option value="frota_comp|6">Empresas até 3 Completo (6,00€/carro)</option>
-</select></div>
-<button onclick="register()" class="b-dark w-full">Registar</button>
-</div>
-</div>
-<div class="card">
-<h3>Preços (Sem Fidelização)</h3>
-<p class="sub">Individual Base: 5€/mês, 15€/trim, 25€/sem, 50€/ano | Completo: 7,50€/mês, 21€/trim, 39€/sem, 70€/ano | Empresas (até 3): Base 4€/carro (3€ trim/sem, 35€ ano) | Completo 6€/carro (5,50€ trim, 4,50€ sem, 60€ ano).</p>
 <div class="fg"><select id="rPlan">
 <option value="ind_base|5">Individual Base (5,00€/mês)</option>
 <option value="ind_comp|7.5">Individual Completo (7,50€/mês)</option>
@@ -102,6 +75,15 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 <option value="ind_ano|50">Individual Anual Base (50,00€)</option>
 <option value="ind_ano_comp|90">Individual Anual Completo (90,00€)</option>
 <option value="frota|0">Empresas (Packs de Motoristas com Desconto)</option>
+</select></div>
+<button onclick="register()" class="b-dark w-full">Registar</button>
+</div>
+</div>
+<div class="card">
+<h3>Preços (Sem Fidelização)</h3>
+<p class="sub">Individual Base: 5€/mês, 13€/semestral, 50€/ano | Individual Completo: 7,50€/mês, 20€/semestral, 90€/ano | Empresas: Descontos especiais com packs de motoristas.</p>
+</div>
+</section>
 </select></div>
 </div>
 </section>
