@@ -115,6 +115,15 @@ td{padding:9px 8px;border-bottom:1px solid rgba(51,65,85,.5)}
 <div class="card"><h3>Faturação</h3><div class="g2" style="gap:8px;margin-bottom:10px"><input id="eUber" type="number" step="0.01" placeholder="Uber"><input id="eBolt" type="number" step="0.01" placeholder="Bolt"><input id="xFuel" type="number" step="0.01" placeholder="Energia"><input id="xOther" type="number" step="0.01" placeholder="Outros"></div><button onclick="saveFin()" class="b-em w-full">Guardar</button><div id="finLock" class="lock hidden"><strong>🔒 Plano Completo</strong></div></div>
 </div>
 <div class="card"><div class="fb" style="margin-bottom:10px"><h3>Histórico</h3><button id="bPdf" onclick="window.print()" class="b-purp no-print">📄 PDF ACT</button></div><div class="tw"><table><thead><tr><th>Data</th><th>Tipo</th><th>Detalhe</th><th>Líquido</th></tr></thead><tbody id="lBody"></tbody></table></div></div>
+<div class="card no-print">
+  <h3>Os Meus Dados (Alterar Licença / Senha)</h3>
+  <div class="g2" style="gap:8px;margin-top:8px;margin-bottom:10px">
+    <input id="uLic" placeholder="Nova Licença CMTVDE">
+    <input id="uPlate" placeholder="Nova Matrícula">
+    <input id="uPass" type="password" placeholder="Nova Senha (deixe vazio para manter)">
+  </div>
+  <button onclick="updateProfile()" class="b-sky w-full">Guardar Alterações</button>
+</div>
 </section>
 <section id="adminSec" class="hidden" style="display:flex;flex-direction:column;gap:16px">
 <div class="card fb"><h2>Administração Central (Supabase)</h2><button onclick="closeAdmin()" class="b-dark b-sm">✕ Sair Admin</button></div>
