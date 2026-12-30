@@ -314,14 +314,16 @@ const { data } = await db.from("registos").select("*").eq("user_id", id).order("
 document.getElementById("admLogsTitle").textContent = "Registos ACT — " + name + " (" + id + ")";
 document.getElementById("admLogsCard").classList.remove("hidden");
 renderTable("admLogsBody", data || new Array());
-}
 function printDriverPdf() {
-document.getElementById("adminSec").classList.remove("no-print");
- </script>
-</body>
-</html>
-   
-window.print();
+    document.getElementById("adminSec").classList.remove("no-print");
+    window.print();
 }
+
 if (window.location.search.includes("admin")) { openAdmin(); }
 else if (currentUser) { openApp(); }
+</script>
+</body>
+</html>
+
+
+   
