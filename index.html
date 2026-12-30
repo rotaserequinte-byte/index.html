@@ -243,179 +243,391 @@ Com tudo incluído (por carro)6,00 € /carro5,50 € /carro4,50 € /carro60,00
         </div>
     </div>
 </div>
-
 <script>
-const ADMIN_PIN="admin1976",SECRET_SALT="RRTVDE2026",PLAN_PRICES={ind_base:{code:"IB",name:"Individual Base",full:false},ind_comp:{code:"IC",name:"Individual Completo",full:true},frota_base:{code:"FB",name:"Empresas Base",full:false},frota_comp:{code:"FC",name:"Empresas Completo",full:true}};
-let users=JSON.parse(localStorage.getItem("tvde_users")||"[]"),sales=JSON.parse(localStorage.getItem("tvde_sales")||"[]"),logs=JSON.parse(localStorage.getItem("tvde_logs")||"[]"),currentUser=JSON.parse(localStorage.getItem("tvde_session")||"null"),shiftInterval=null,shiftSeconds=0,shiftRunning=false;
+const ADMIN_PIN = "admin1976";
+const SECRET_SALT = "RRTVDE2026";
+const PLAN_PRICES = {
+    ind_base: { code: "IB", name: "Individual Base", full: false },
+    ind_comp: { code: "IC", name: "Individual Completo", full: true },
+    frota_base: { code: "FB", name: "Empresas Base", full: false },
+    frota_comp: { code: "FC", name: "Empresas Completo", full: true }
+};
 
-function saveStorage(){localStorage.setItem("tvde_users",JSON.stringify(users));localStorage.setItem("tvde_sales",JSON.stringify(sales));localStorage.setItem("tvde_logs",JSON.stringify(logs));}
-function computeHash(s){let h=0;for(let i=0;i!==s.length;i++){h=((h*31)+s.charCodeAt(i))|0;}return Math.abs(h).toString(36).toUpperCase().slice(0,5);}
-function showAlert(m,e){const b=document.getElementById("authAlert");b.textContent=m;b.className="alert "+(e?"alert-err":"alert-ok");b.classList.remove("hidden");}
-function isFuture(iso){return iso && (new Date(iso).getTime() - Date.now()) > 0;}
+let users = JSON.parse(localStorage.getItem("tvde_users") || "[]");
+let sales = JSON.parse(localStorage.getItem("tvde_sales") || "[]");
+let logs = JSON.parse(localStorage.getItem("tvde_logs") || "[]");
+let currentUser = JSON.parse(localStorage.getItem("tvde_session") || "null");
+let shiftInterval = null;
+let shiftSeconds = 0;
+let shiftRunning = false;
 
-function register(){
-    const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim().toLowerCase(),pass=document.getElementById("regPass").value.trim(),license=document.getElementById("regLicense").value.trim(),plate=document.getElementById("regPlate").value.trim().toUpperCase(),fleet=document.getElementById("regFleet").value.trim(),plan=document.getElementById("regDesiredPlan").value;
-    if(!name||!email||!pass)return showAlert("Preencha Nome, Email/Telemóvel e Palavra-passe.",true);
-    if(users.some(u=>u.email===email))return showAlert("Conta já registada.",true);
-    const id="#"+String(users.length+1).padStart(3,"0");
-    users.push({id,name,email,pass,license,plate,fleet,plan,status:"pending",expiresAt:null});
-    saveStorage();
-    showAlert("Conta criada! O seu ID é "+id+". Envie este ID ao administrador para ativar.",false);
+function saveStorage() {
+    localStorage.setItem("tvde_users", JSON.stringify(users));
+    localStorage.setItem("tvde_sales", JSON.stringify(sales));
+    localStorage.setItem("tvde_logs", JSON.stringify(logs));
 }
-function generateRemoteCode(){
-    let id=document.getElementById("genUserId").value.trim().toUpperCase();
-    if(!id)return alert("Indique o ID do motorista (ex: #001).");
-    if(!id.startsWith("#"))id="#"+id.padStart(3,"0");
-    const cname=document.getElementById("genClientName").value.trim()||"Cliente "+id;
-    const contact=document.getElementById("genClientContact").value.trim()||"-";
- const paid=parseFloat(document.getElementById("genAmountPaid").value)||0;
-const pk=document.getElementById("genPlan").value,days=parseInt(document.getElementById("genDays").value,10),pc=PLAN_PRICES[pk].code,nonce=Math.floor(100+Math.random()*900),sig=computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT);
-const code="TVDE-"+id.replace("#","")+"-"+pc+"-"+days+"-"+nonce+"-"+sig;
-const out=document.getElementById("generatedCodeDisplay");
-out.textContent=code;out.classList.remove("hidden");
-const exp=new Date();exp.setDate(exp.getDate()+days);
-sales.unshift({id:Date.now(),userId:id,name:cname,contact,plan:pk,days,paid,code,expiresAt:exp.toISOString()});
-saveStorage();renderAdminPanel();
-function redeemCode(){
-    const raw=document.getElementById("activationCodeInput").value.trim().toUpperCase(),p=raw.split("-");
-    if(p.length!==6||p.at(0)!=="TVDE")return showAlert("Código inválido.",true);
-    const id="#"+p.at(1),pc=p.at(2),days=parseInt(p.at(3),10),nonce=p.at(4),sig=p.at(5);
-    if(computeHash(id+"-"+pc+"-"+days+"-"+nonce+"-"+SECRET_SALT)!==sig)return showAlert("Código incorreto.",true);
-    const used=JSON.parse(localStorage.getItem("tvde_used_codes")||"[]");
-    if(used.includes(raw))return showAlert("Código já usado.",true);
-    const idx=users.findIndex(u=>u.id===id);
-    if(idx===-1)return showAlert("ID "+id+" não encontrado neste dispositivo.",true);
-    const pk=Object.keys(PLAN_PRICES).find(k=>PLAN_PRICES[k].code===pc)||"ind_base";
-    const bd=isFuture(users.at(idx).expiresAt)?new Date(users.at(idx).expiresAt):new Date();
-    bd.setDate(bd.getDate()+days);
-    users.at(idx).plan=pk;users.at(idx).status="active";users.at(idx).expiresAt=bd.toISOString();
-    saveStorage();used.push(raw);localStorage.setItem("tvde_used_codes",JSON.stringify(used));
-    currentUser=users.at(idx);localStorage.setItem("tvde_session",JSON.stringify(currentUser));
+
+function computeHash(s) {
+    let h = 0;
+    for (let i = 0; i !== s.length; i++) {
+        h = ((h * 31) + s.charCodeAt(i)) | 0;
+    }
+    return Math.abs(h).toString(36).toUpperCase().slice(0, 5);
+}
+
+function showAlert(m, e) {
+    const b = document.getElementById("authAlert");
+    b.textContent = m;
+    b.className = "alert " + (e ? "alert-err" : "alert-ok");
+    b.classList.remove("hidden");
+}
+
+function isFuture(iso) {
+    return iso && (new Date(iso).getTime() - Date.now()) > 0;
+}
+
+function register() {
+    const name = document.getElementById("regName").value.trim();
+    const email = document.getElementById("regEmail").value.trim().toLowerCase();
+    const pass = document.getElementById("regPass").value.trim();
+    const license = document.getElementById("regLicense").value.trim();
+    const plate = document.getElementById("regPlate").value.trim().toUpperCase();
+    const fleet = document.getElementById("regFleet").value.trim();
+    const plan = document.getElementById("regDesiredPlan").value;
+
+    if (!name || !email || !pass) return showAlert("Preencha Nome, Email/Telemóvel e Palavra-passe.", true);
+    if (users.some(u => u.email === email)) return showAlert("Conta já registada.", true);
+
+    const id = "#" + String(users.length + 1).padStart(3, "0");
+    users.push({ id, name, email, pass, license, plate, fleet, plan, status: "pending", expiresAt: null });
+    saveStorage();
+    showAlert("Conta criada! O seu ID é " + id + ". Envie este ID ao administrador para ativar.", false);
+}
+
+function generateRemoteCode() {
+    let id = document.getElementById("genUserId").value.trim().toUpperCase();
+    if (!id) return alert("Indique o ID do motorista (ex: #001).");
+    if (!id.startsWith("#")) id = "#" + id.padStart(3, "0");
+
+    const cname = document.getElementById("genClientName").value.trim() || ("Cliente " + id);
+    const contact = document.getElementById("genClientContact").value.trim() || "-";
+    const paid = parseFloat(document.getElementById("genAmountPaid").value) || 0;
+    const pk = document.getElementById("genPlan").value;
+    const days = parseInt(document.getElementById("genDays").value, 10);
+    const pc = PLAN_PRICES[pk].code;
+    const nonce = Math.floor(100 + Math.random() * 900);
+    const sig = computeHash(id + "-" + pc + "-" + days + "-" + nonce + "-" + SECRET_SALT);
+    const code = "TVDE-" + id.replace("#", "") + "-" + pc + "-" + days + "-" + nonce + "-" + sig;
+
+    const out = document.getElementById("generatedCodeDisplay");
+    out.textContent = code;
+    out.classList.remove("hidden");
+
+    const exp = new Date();
+    exp.setDate(exp.getDate() + days);
+    sales.unshift({ id: Date.now(), userId: id, name: cname, contact, plan: pk, days, paid, code, expiresAt: exp.toISOString() });
+    saveStorage();
+    renderAdminPanel();
+}
+
+function redeemCode() {
+    const raw = document.getElementById("activationCodeInput").value.trim().toUpperCase();
+    const p = raw.split("-");
+    if (p.length !== 6 || p.at(0) !== "TVDE") return showAlert("Código inválido.", true);
+
+    const id = "#" + p.at(1);
+    const pc = p.at(2);
+    const days = parseInt(p.at(3), 10);
+    const nonce = p.at(4);
+    const sig = p.at(5);
+
+    if (computeHash(id + "-" + pc + "-" + days + "-" + nonce + "-" + SECRET_SALT) !== sig) {
+        return showAlert("Código incorreto.", true);
+    }
+
+    const used = JSON.parse(localStorage.getItem("tvde_used_codes") || "[]");
+    if (used.includes(raw)) return showAlert("Código já usado.", true);
+
+    const idx = users.findIndex(u => u.id === id);
+    if (idx === -1) return showAlert("ID " + id + " não encontrado neste dispositivo.", true);
+
+    const pk = Object.keys(PLAN_PRICES).find(k => PLAN_PRICES[k].code === pc) || "ind_base";
+    const bd = isFuture(users.at(idx).expiresAt) ? new Date(users.at(idx).expiresAt) : new Date();
+    bd.setDate(bd.getDate() + days);
+
+    users.at(idx).plan = pk;
+    users.at(idx).status = "active";
+    users.at(idx).expiresAt = bd.toISOString();
+    saveStorage();
+
+    used.push(raw);
+    localStorage.setItem("tvde_used_codes", JSON.stringify(used));
+
+    currentUser = users.at(idx);
+    localStorage.setItem("tvde_session", JSON.stringify(currentUser));
     renderDashboard();
 }
 
-function login(){
-    const li=document.getElementById("loginEmail").value.trim(),pa=document.getElementById("loginPass").value.trim();
-    if(!li||!pa)return showAlert("Preencha Email/ID e Palavra-passe.",true);
-    const u=users.find(x=>(x.email.toLowerCase()===li.toLowerCase()||x.id.toUpperCase()===li.toUpperCase())&&x.pass===pa);
-    if(!u)return showAlert("Credenciais incorretas.",true);
-    if(u.status!=="active"||!isFuture(u.expiresAt))return showAlert("Conta pendente ou expirada ("+u.id+"). Insira um código de ativação.",true);
-    currentUser=u;localStorage.setItem("tvde_session",JSON.stringify(currentUser));renderDashboard();
+function login() {
+    const li = document.getElementById("loginEmail").value.trim();
+    const pa = document.getElementById("loginPass").value.trim();
+    if (!li || !pa) return showAlert("Preencha Email/ID e Palavra-passe.", true);
+
+    const u = users.find(x => (x.email.toLowerCase() === li.toLowerCase() || x.id.toUpperCase() === li.toUpperCase()) && x.pass === pa);
+    if (!u) return showAlert("Credenciais incorretas.", true);
+    if (u.status !== "active" || !isFuture(u.expiresAt)) {
+        return showAlert("Conta pendente ou expirada (" + u.id + "). Insira um código de ativação.", true);
+    }
+
+    currentUser = u;
+    localStorage.setItem("tvde_session", JSON.stringify(currentUser));
+    renderDashboard();
 }
 
-function logout(){
-    if(shiftRunning){if(!confirm("Turno a decorrer. Sair sem gravar?"))return;clearInterval(shiftInterval);shiftRunning=false;shiftSeconds=0;}
-    currentUser=null;localStorage.removeItem("tvde_session");
+function logout() {
+    if (shiftRunning) {
+        if (!confirm("Turno a decorrer. Sair sem gravar?")) return;
+        clearInterval(shiftInterval);
+        shiftRunning = false;
+        shiftSeconds = 0;
+    }
+    currentUser = null;
+    localStorage.removeItem("tvde_session");
     document.getElementById("driverDashboard").classList.add("hidden");
     document.getElementById("authSection").classList.remove("hidden");
     document.getElementById("userHeaderBadge").classList.add("hidden");
     document.getElementById("btnLogout").classList.add("hidden");
 }
 
-function renderDashboard(){
-    if(!currentUser)return;
-    const f=users.find(u=>u.id===currentUser.id);if(f)currentUser=f;
-    if(currentUser.status!=="active"||!isFuture(currentUser.expiresAt)){logout();return showAlert("Subscrição expirada.",true);}
+function renderDashboard() {
+    if (!currentUser) return;
+    const f = users.find(u => u.id === currentUser.id);
+    if (f) currentUser = f;
+    if (currentUser.status !== "active" || !isFuture(currentUser.expiresAt)) {
+        logout();
+        return showAlert("Subscrição expirada.", true);
+    }
+
     document.getElementById("authSection").classList.add("hidden");
     document.getElementById("driverDashboard").classList.remove("hidden");
     document.getElementById("btnLogout").classList.remove("hidden");
-    const b=document.getElementById("userHeaderBadge");b.textContent=currentUser.id+" • "+currentUser.name.split(" ").at(0);b.classList.remove("hidden");
-    const pi=PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base;
-    document.getElementById("dashUserName").textContent=currentUser.name+" ("+currentUser.id+")";
-    document.getElementById("dashUserMeta").textContent="CMTVDE: "+(currentUser.license||"N/D")+" | Matrícula: "+(currentUser.plate||"N/D")+(currentUser.fleet?" | Frota: "+currentUser.fleet:"");
-    const pb=document.getElementById("dashPlanBadge");pb.textContent=pi.name;pb.className="tag "+(pi.full?"tag-purp":"tag-em");
-    document.getElementById("dashExpiry").textContent="Válido até: "+new Date(currentUser.expiresAt).toLocaleDateString("pt-PT");
-    document.getElementById("financeLockOverlay").classList.toggle("hidden",pi.full);
-    document.getElementById("btnExportPDF").disabled=!pi.full;
-    document.getElementById("kmDate").value=new Date().toISOString().split("T").at(0);
+
+    const b = document.getElementById("userHeaderBadge");
+    b.textContent = currentUser.id + " • " + currentUser.name.split(" ").at(0);
+    b.classList.remove("hidden");
+
+    const pi = PLAN_PRICES[currentUser.plan] || PLAN_PRICES.ind_base;
+    document.getElementById("dashUserName").textContent = currentUser.name + " (" + currentUser.id + ")";
+    document.getElementById("dashUserMeta").textContent = "CMTVDE: " + (currentUser.license || "N/D") + " | Matrícula: " + (currentUser.plate || "N/D") + (currentUser.fleet ? " | Frota: " + currentUser.fleet : "");
+
+    const pb = document.getElementById("dashPlanBadge");
+    pb.textContent = pi.name;
+    pb.className = "tag " + (pi.full ? "tag-purp" : "tag-em");
+    document.getElementById("dashExpiry").textContent = "Válido até: " + new Date(currentUser.expiresAt).toLocaleDateString("pt-PT");
+    document.getElementById("financeLockOverlay").classList.toggle("hidden", pi.full);
+    document.getElementById("btnExportPDF").disabled = !pi.full;
+    document.getElementById("kmDate").value = new Date().toISOString().split("T").at(0);
     renderLogsTable();
 }
 
-function formatTime(s){return new Array(Math.floor(s/3600),Math.floor((s%3600)/60),s%60).map(v=>String(v).padStart(2,"0")).join(":");}
-
-function startShift(){
-    if(shiftRunning)return;shiftRunning=true;
-    document.getElementById("shiftStatusText").textContent="Em Condução";document.getElementById("shiftStatusText").style.color="#34d399";
-    document.getElementById("btnStartShift").classList.add("hidden");document.getElementById("btnPauseShift").classList.remove("hidden");document.getElementById("btnStopShift").classList.remove("hidden");
-    shiftInterval=setInterval(()=>{shiftSeconds++;document.getElementById("timerDisplay").textContent=formatTime(shiftSeconds);if(shiftSeconds===16200)alert("AVISO LEI TVDE: 4h30 de condução! Faça pausa obrigatória.");if(shiftSeconds===36000)alert("LIMITE DIÁRIO TVDE: Atingiu 10h de condução!");},1000);
+function formatTime(s) {
+    return new Array(Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60).map(v => String(v).padStart(2, "0")).join(":");
 }
 
-function pauseShift(){
-    if(!shiftRunning)return;clearInterval(shiftInterval);shiftRunning=false;
-    document.getElementById("shiftStatusText").textContent="Em Pausa";document.getElementById("shiftStatusText").style.color="#fbbf24";
-    document.getElementById("btnStartShift").textContent="▶ Retomar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");
+function startShift() {
+    if (shiftRunning) return;
+    shiftRunning = true;
+    document.getElementById("shiftStatusText").textContent = "Em Condução";
+    document.getElementById("shiftStatusText").style.color = "#34d399";
+    document.getElementById("btnStartShift").classList.add("hidden");
+    document.getElementById("btnPauseShift").classList.remove("hidden");
+    document.getElementById("btnStopShift").classList.remove("hidden");
+
+    shiftInterval = setInterval(() => {
+        shiftSeconds++;
+        document.getElementById("timerDisplay").textContent = formatTime(shiftSeconds);
+        if (shiftSeconds === 16200) alert("AVISO LEI TVDE: 4h30 de condução! Faça pausa obrigatória.");
+        if (shiftSeconds === 36000) alert("LIMITE DIÁRIO TVDE: Atingiu 10h de condução!");
+    }, 1000);
 }
 
-function stopShift(){
-    clearInterval(shiftInterval);shiftRunning=false;
-    if(shiftSeconds!==0){logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Turno TVDE",detail:"Condução: "+formatTime(shiftSeconds),net:null});saveStorage();renderLogsTable();}
-    shiftSeconds=0;document.getElementById("timerDisplay").textContent="00:00:00";document.getElementById("shiftStatusText").textContent="Turno Parado";
-    document.getElementById("btnStartShift").textContent="▶ Iniciar";document.getElementById("btnStartShift").classList.remove("hidden");document.getElementById("btnPauseShift").classList.add("hidden");document.getElementById("btnStopShift").classList.add("hidden");
+function pauseShift() {
+    if (!shiftRunning) return;
+    clearInterval(shiftInterval);
+    shiftRunning = false;
+    document.getElementById("shiftStatusText").textContent = "Em Pausa";
+    document.getElementById("shiftStatusText").style.color = "#fbbf24";
+    document.getElementById("btnStartShift").textContent = "▶ Retomar";
+    document.getElementById("btnStartShift").classList.remove("hidden");
+    document.getElementById("btnPauseShift").classList.add("hidden");
 }
 
-function saveKmLog(){
-    const d=document.getElementById("kmDate").value,s=parseFloat(document.getElementById("kmStart").value),e=parseFloat(document.getElementById("kmEnd").value);
-    if(!d||isNaN(s)||isNaN(e)||0>(e-s))return alert("Verifique os Km.");
-    logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date(d).toLocaleDateString("pt-PT"),type:"Quilómetros",detail:s+" → "+e+" ("+(e-s).toFixed(1)+" km)",net:null});
-    saveStorage();renderLogsTable();document.getElementById("kmStart").value=e;document.getElementById("kmEnd").value="";alert("Km registados!");
+function stopShift() {
+    clearInterval(shiftInterval);
+    shiftRunning = false;
+    if (shiftSeconds !== 0) {
+        logs.unshift({ id: Date.now(), userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Turno TVDE", detail: "Condução: " + formatTime(shiftSeconds), net: null });
+        saveStorage();
+        renderLogsTable();
+    }
+    shiftSeconds = 0;
+    document.getElementById("timerDisplay").textContent = "00:00:00";
+document.getElementById("shiftStatusText").textContent = "Turno Parado";
+document.getElementById("btnStartShift").textContent = "▶ Iniciar";
+document.getElementById("btnStartShift").classList.remove("hidden");
+document.getElementById("btnPauseShift").classList.add("hidden");
+document.getElementById("btnStopShift").classList.add("hidden");
 }
-
-function saveFinanceLog(){
-    if(!(PLAN_PRICES[currentUser.plan]||PLAN_PRICES.ind_base).full)return;
-    const u=parseFloat(document.getElementById("earnUber").value)||0,b=parseFloat(document.getElementById("earnBolt").value)||0,f=parseFloat(document.getElementById("expFuel").value)||0,o=parseFloat(document.getElementById("expOther").value)||0;
-    if(u===0&&b===0&&f===0&&o===0)return alert("Insira valores.");
-    const g=u+b,ex=f+o;
-    logs.unshift({id:Date.now(),userId:currentUser.id,date:new Date().toLocaleDateString("pt-PT"),type:"Faturação",detail:"Bruto: "+g.toFixed(2)+"€ | Desp: "+ex.toFixed(2)+"€",net:g-ex});
-    saveStorage();renderLogsTable();
-    document.getElementById("earnUber").value="";document.getElementById("earnBolt").value="";document.getElementById("expFuel").value="";document.getElementById("expOther").value="";
-    alert("Faturação guardada!");
+function saveKmLog() {
+const d = document.getElementById("kmDate").value;
+const s = parseFloat(document.getElementById("kmStart").value);
+const e = parseFloat(document.getElementById("kmEnd").value);
+if (!d || isNaN(s) || isNaN(e) || 0 > (e - s)) return alert("Verifique os Km.");
+logs.unshift({ id: Date.now(), userId: currentUser.id, date: new Date(d).toLocaleDateString("pt-PT"), type: "Quilómetros", detail: s + " → " + e + " (" + (e - s).toFixed(1) + " km)", net: null });
+saveStorage();
+renderLogsTable();
+document.getElementById("kmStart").value = e;
+document.getElementById("kmEnd").value = "";
+alert("Km registados!");
 }
-
-function renderLogsTable(){
-    const tb=document.getElementById("logsTableBody"),ul=logs.filter(l=>l.userId===currentUser.id);
-    tb.innerHTML="";
-    if(!ul.length){const r=tb.insertRow(),c=r.insertCell(0);c.colSpan=4;c.style.textAlign="center";c.style.color="var(--muted)";c.style.padding="16px";c.textContent="Sem registos.";return;}
-    ul.forEach(l=>{
-        const r=tb.insertRow();r.insertCell(0).textContent=l.date;
-        const c1=r.insertCell(1),sp=document.createElement("span");sp.className="tag "+(l.type==="Turno TVDE"?"tag-em":l.type==="Faturação"?"tag-purp":"tag-sky");sp.textContent=l.type;c1.appendChild(sp);
-        r.insertCell(2).textContent=l.detail;
-        const c3=r.insertCell(3);
-        if(l.net!==null){const st=document.createElement("strong");st.style.color=0>l.net?"#fda4af":"#34d399";st.textContent=l.net.toFixed(2)+" €";c3.appendChild(st);}else{c3.textContent="—";}
-    });
+function saveFinanceLog() {
+if (!(PLAN_PRICES[currentUser.plan] || PLAN_PRICES.ind_base).full) return;
+const u = parseFloat(document.getElementById("earnUber").value) || 0;
+const b = parseFloat(document.getElementById("earnBolt").value) || 0;
+const f = parseFloat(document.getElementById("expFuel").value) || 0;
+const o = parseFloat(document.getElementById("expOther").value) || 0;
+if (u === 0 && b === 0 && f === 0 && o === 0) return alert("Insira valores.");
+const g = u + b;
+const ex = f + o;
+logs.unshift({ id: Date.now(), userId: currentUser.id, date: new Date().toLocaleDateString("pt-PT"), type: "Faturação", detail: "Bruto: " + g.toFixed(2) + "€ | Desp: " + ex.toFixed(2) + "€", net: g - ex });
+saveStorage();
+renderLogsTable();
+document.getElementById("earnUber").value = "";
+document.getElementById("earnBolt").value = "";
+document.getElementById("expFuel").value = "";
+document.getElementById("expOther").value = "";
+alert("Faturação guardada!");
 }
-
-function openAdminModal(){document.getElementById("adminModal").classList.remove("hidden");document.getElementById("adminPinBox").classList.remove("hidden");document.getElementById("adminPanelContent").classList.add("hidden");document.getElementById("adminPinInput").value="";}
-function closeAdminModal(){document.getElementById("adminModal").classList.add("hidden");}
-function verifyAdminPin(){if(document.getElementById("adminPinInput").value.trim()!==ADMIN_PIN)return alert("PIN incorreto.");document.getElementById("adminPinBox").classList.add("hidden");document.getElementById("adminPanelContent").classList.remove("hidden");renderAdminPanel();}
-
-function renderAdminPanel(){
-    let ac=0,expSoon=0,rev=0;
-    sales.forEach(s=>{
-        rev+=(s.paid||0);
-        const diff=new Date(s.expiresAt).getTime()-Date.now();
-        if(diff>0){ac++;if(604800000>diff)expSoon++;}
-    });
-    document.getElementById("statTotalUsers").textContent=sales.length;
-    document.getElementById("statActiveUsers").textContent=ac;
-    document.getElementById("statPendingUsers").textContent=expSoon;
-    document.getElementById("statMonthlyRev").textContent=rev.toFixed(2).replace(".",",")+" €";
-    const tb=document.getElementById("adminUsersTable");tb.innerHTML="";
-    if(!sales.length){const r=tb.insertRow(),c=r.insertCell(0);c.colSpan=6;c.style.textAlign="center";c.style.color="var(--muted)";c.style.padding="14px";c.textContent="Ainda não gerou códigos de clientes.";return;}
-    sales.forEach((s,i)=>{
-        const ok=isFuture(s.expiresAt),pi=PLAN_PRICES[s.plan]||PLAN_PRICES.ind_base,r=tb.insertRow();
-const c0=r.insertCell(0),b0=document.createElement("strong");b0.textContent=s.userId;c0.append(b0," — "+s.name);
-r.insertCell(1).textContent=s.contact;
-const c2=r.insertCell(2),sp2=document.createElement("span");sp2.className="tag "+(pi.full?"tag-purp":"tag-sky");sp2.textContent=pi.name;c2.appendChild(sp2);
-const c3=r.insertCell(3),sp3=document.createElement("span");sp3.className="tag "+(ok?"tag-em":"tag-rose");sp3.textContent=new Date(s.expiresAt).toLocaleDateString("pt-PT");c3.appendChild(sp3);
-r.insertCell(4).textContent=(s.paid||0).toFixed(2)+" €";
-const c5=r.insertCell(5),b1=document.createElement("button");b1.className="btn-sky btn-sm";b1.textContent="Código";b1.onclick=()=>alert("Código gerado: "+s.code);
-const b2=document.createElement("button");b2.className="btn-rose btn-sm";b2.textContent="X";b2.onclick=()=>{if(confirm("Apagar registo?")){sales.splice(i,1);saveStorage();renderAdminPanel();}};
-c5.append(b1," ",b2);
+function renderLogsTable() {
+const tb = document.getElementById("logsTableBody");
+const ul = logs.filter(l => l.userId === currentUser.id);
+tb.innerHTML = "";
+if (!ul.length) {
+const r = tb.insertRow();
+const c = r.insertCell(0);
+c.colSpan = 4;
+c.style.textAlign = "center";
+c.style.color = "var(--muted)";
+c.style.padding = "16px";
+c.textContent = "Sem registos.";
+return;
+}
+ul.forEach(l => {
+const r = tb.insertRow();
+r.insertCell(0).textContent = l.date;
+const c1 = r.insertCell(1);
+const sp = document.createElement("span");
+sp.className = "tag " + (l.type === "Turno TVDE" ? "tag-em" : l.type === "Faturação" ? "tag-purp" : "tag-sky");
+sp.textContent = l.type;
+c1.appendChild(sp);
+r.insertCell(2).textContent = l.detail;
+const c3 = r.insertCell(3);
+if (l.net !== null) {
+const st = document.createElement("strong");
+st.style.color = 0 > l.net ? "#fda4af" : "#34d399";
+st.textContent = l.net.toFixed(2) + " €";
+c3.appendChild(st);
+} else {
+c3.textContent = "—";
+}
 });
 }
-function exportAdminBackup(){
-</script>
-</body>
-</html>    
-
-
+function openAdminModal() {
+document.getElementById("adminModal").classList.remove("hidden");
+document.getElementById("adminPinBox").classList.remove("hidden");
+document.getElementById("adminPanelContent").classList.add("hidden");
+document.getElementById("adminPinInput").value = "";
+}
+function closeAdminModal() {
+document.getElementById("adminModal").classList.add("hidden");
+}
+function verifyAdminPin() {
+if (document.getElementById("adminPinInput").value.trim() !== ADMIN_PIN) return alert("PIN incorreto.");
+document.getElementById("adminPinBox").classList.add("hidden");
+document.getElementById("adminPanelContent").classList.remove("hidden");
+renderAdminPanel();
+}
+function renderAdminPanel() {
+let ac = 0;
+let expSoon = 0;
+let rev = 0;
+sales.forEach(s => {
+rev += (s.paid || 0);
+const diff = new Date(s.expiresAt).getTime() - Date.now();
+if (diff > 0) {
+ac++;
+if (604800000 > diff) expSoon++;
+}
+});
+document.getElementById("statTotalUsers").textContent = sales.length;
+document.getElementById("statActiveUsers").textContent = ac;
+document.getElementById("statPendingUsers").textContent = expSoon;
+document.getElementById("statMonthlyRev").textContent = rev.toFixed(2).replace(".", ",") + " €";
+const tb = document.getElementById("adminUsersTable");
+tb.innerHTML = "";
+if (!sales.length) {
+const r = tb.insertRow();
+const c = r.insertCell(0);
+c.colSpan = 6;
+c.style.textAlign = "center";
+c.style.color = "var(--muted)";
+c.style.padding = "14px";
+c.textContent = "Ainda não gerou códigos de clientes.";
+return;
+}
+sales.forEach((s, i) => {
+const ok = isFuture(s.expiresAt);
+const pi = PLAN_PRICES[s.plan] || PLAN_PRICES.ind_base;
+const r = tb.insertRow();
+const c0 = r.insertCell(0);
+const b0 = document.createElement("strong");
+b0.textContent = s.userId;
+c0.append(b0, " — " + s.name);
+r.insertCell(1).textContent = s.contact;
+const c2 = r.insertCell(2);
+const sp2 = document.createElement("span");
+sp2.className = "tag " + (pi.full ? "tag-purp" : "tag-sky");
+sp2.textContent = pi.name;
+c2.appendChild(sp2);
+const c3 = r.insertCell(3);
+const sp3 = document.createElement("span");
+sp3.className = "tag " + (ok ? "tag-em" : "tag-rose");
+sp3.textContent = new Date(s.expiresAt).toLocaleDateString("pt-PT");
+c3.appendChild(sp3);
+r.insertCell(4).textContent = (s.paid || 0).toFixed(2) + " €";
+const c5 = r.insertCell(5);
+const b1 = document.createElement("button");
+b1.className = "btn-sky btn-sm";
+b1.textContent = "Código";
+b1.onclick = () => alert("Código gerado: " + s.code);
+const b2 = document.createElement("button");
+b2.className = "btn-rose btn-sm";
+b2.textContent = "X";
+b2.onclick = () => {
+if (confirm("Apagar registo?")) {
+sales.splice(i, 1);
+saveStorage();
+renderAdminPanel();
+}
+};
+c5.append(b1, " ", b2);
+});
+}
+function exportAdminBackup() {
+const blob = new Blob(new Array(JSON.stringify({ sales, users }, null, 2)), { type: "application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "rotas-tvde-backup.json";
+a.click();
+}
+if (currentUser) renderDashboard();
