@@ -138,7 +138,7 @@ let currentUser = JSON.parse(localStorage.getItem("tvde_user") || "null");
 let shiftInt = null, shiftSec = 0, shiftRun = false;
 
 const sc = document.createElement("script");
-sc.src = "https://unpkg.com";
+sc.src = "https://unpkg." + "com/@supabase/supabase-js@2";
 sc.onload = function() {
     db = window.supabase.createClient(SB_URL, SB_KEY);
     if (window.location.search.includes("admin")) openAdmin();
@@ -335,4 +335,7 @@ function printDriverPdf() {
 document.getElementById("adminSec").classList.remove("no-print");
 window.print();
 }
-   
+ </script>
+</body>
+</html>
+  
